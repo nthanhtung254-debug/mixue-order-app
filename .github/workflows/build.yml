@@ -20,12 +20,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Check Android SDK
-        run: |
-          echo "$ANDROID_HOME"
-          ls "$ANDROID_HOME"
-          sdkmanager --list_installed
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
