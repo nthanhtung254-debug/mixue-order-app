@@ -1,6 +1,4 @@
-plugins {
-    id 'com.android.application' version '8.5.2'
-}
+plugins {id 'com.android.application' version '8.6.1' apply false}
 android { namespace 'vn.mixue.order'; compileSdk 35
  defaultConfig { applicationId 'vn.mixue.order'; minSdk 23; targetSdk 35; versionCode 40; versionName '4.0' }
 }
