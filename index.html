@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#e60023">
-<title>MIXUE ORDER V3.0</title>
+<title>MIXUE POS ORDER</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -197,13 +197,16 @@ hr{border:0;border-top:1px solid #eee;margin:15px 0}
 .cash-keyboard button:active,.quick-cash button:active{background:#e60023;color:white}
 #mxPrintArea{display:none}.printer-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.printer-check{display:flex;align-items:center;gap:12px}.printer-check input{width:22px;accent-color:var(--red)}
 @media print{body>*{display:none!important}body{margin:0!important;padding:0!important;background:white!important}#mxPrintArea{display:block!important;color:black;font:12px Arial;overflow-wrap:anywhere}#mxPrintArea h2{text-align:center;margin:0}#mxPrintArea p{margin:5px 0}}
+.menu-photo{width:100%;height:130px;object-fit:contain;border-radius:12px;background:#fff6f7}
+
+header{padding:10px 12px;border-radius:0 0 12px 12px;text-align:center}header h1{font-size:20px}header p{font-size:11px;margin:3px 0 0}main{padding:10px}body{padding-bottom:75px}nav{padding:5px 2px max(5px,env(safe-area-inset-bottom))}nav span{font-size:18px;margin-bottom:2px}nav button{font-size:11px;min-height:44px}.cartbar{bottom:58px}.sale-layout{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:start}.sale-layout .categories{flex-direction:column;margin:0;gap:6px;position:sticky;top:8px;max-height:70vh;overflow:auto}.sale-layout .chip{white-space:normal;overflow-wrap:anywhere;border-radius:8px;padding:10px 4px;font-size:12px;min-height:42px}.sale-layout .grid{gap:7px}.sale-layout .product{padding:7px;border-radius:10px;min-width:0}.sale-layout .product h3{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.sale-layout .product img,.sale-layout .product-icon{height:85px}.sale-layout .product-icon{font-size:42px;padding:8px}.sale-layout .row{gap:3px;flex-wrap:wrap}.sale-layout .price{font-size:12px}.sale-layout .light{padding:6px 9px}.account-card{overflow-wrap:anywhere}.account-card p{margin:8px 0}
 </style>
 </head>
 <body>
 
 <header>
- <h1>🍦 MIXUE ORDER</h1>
- <p>QUANG TRUNG • Hệ thống bán hàng V3.0</p>
+ <h1>MIXUE POS ORDER</h1>
+ <p>MIXUE QUANG TRUNG</p><p>Địa chỉ CH: 47 Phạm Văn Chiêu</p>
 </header>
 
 <main id="app"></main>
@@ -265,13 +268,13 @@ let customer='', phone='', orderNote='';
 let period='today';
 
 function save(){
+ if(window.cloudSave) cloudSave();
  try{
   localStorage.setItem('mx_products',JSON.stringify(products));
   localStorage.setItem('mx_toppings',JSON.stringify(toppings));
   localStorage.setItem('mx_orders',JSON.stringify(orders));
   localStorage.setItem('mx_cart',JSON.stringify(cart));
   localStorage.setItem('mx_qr',JSON.stringify(qrImage));
-  if(window.cloudReady)window.cloudMenu();
  }catch(e){
   alert('Không thể lưu dữ liệu. Bộ nhớ có thể đã đầy.');
  }
@@ -297,6 +300,7 @@ function go(p){
  window.scrollTo(0,0);
 }
 function render(){
+ if(!window.cloudReady){return;}
  document.querySelectorAll('nav button').forEach(b=>
   b.classList.toggle('active',b.dataset.page===page));
  if(page==='sale') sale();
@@ -323,13 +327,13 @@ function sale(){
  <h2>Chọn món</h2>
  <input id="search" placeholder="🔍 Tìm kiếm sản phẩm..."
  value="${esc(search)}" oninput="search=this.value;showProducts()">
- <div class="categories">
+ <div class="sale-layout"><div class="categories">
  ${cats.map((c,i)=>`
  <button class="chip ${category===c?'active':''}"
  onclick="chooseCategory(${i})">${esc(c)}</button>
  `).join('')}
  </div>
- <div id="products" class="grid"></div>`;
+ <div id="products" class="grid"></div></div>`;
  showProducts();
 }
 
@@ -344,7 +348,7 @@ function showProducts(){
  p.name.toLowerCase().includes(search.toLowerCase()));
  $('products').innerHTML=list.map(p=>`
  <div class="product" onclick="openProduct('${p.id}')">
- <div class="product-icon">${esc(p.icon||'🧋')}</div>
+ ${productPhoto(p)}
  <h3>${esc(p.name)}</h3>
  <div class="row">
  <span class="price">${money(p.price)}</span>
@@ -371,7 +375,7 @@ function openProduct(id){
  <h2>${esc(selected.name)}</h2>
  <button class="light" onclick="closeModal()">✕</button>
  </div>
- <div class="product-icon">${esc(selected.icon||'🧋')}</div>
+ ${productPhoto(selected)}
  <h2 class="price">${money(selected.price)}</h2>
  <h3>Chọn topping</h3>
  <p class="muted">Có thể chọn nhiều topping</p>
@@ -484,10 +488,10 @@ function cartPage(){
  <span id="changeLabel">${cash>=total()?"Tiền thừa":"Còn thiếu"}</span>
  <b id="change" style="color:${cash>=total()?'#16803c':'#e60023'}">${money(Math.abs(cash-total()))}</b>
  </div>`:`
- <h3 style="text-align:center">MB BANK</h3>
- <p style="text-align:center">MIXUE QUANG TRUNG</p>
- ${qrImage?`<img class="qr" src="${esc(qrImage)}">`:
- '<p class="empty">Chưa có QR. Vào Menu để tải ảnh QR ngân hàng.</p>'}
+ <h3 style="text-align:center">${esc(bankConfig.bank)}</h3>
+ <p style="text-align:center">${esc(bankConfig.owner)}<br>${esc(bankConfig.account)}</p>
+ <img id="dynamicQR" class="qr" alt="VietQR" src="${esc(qrUrl())}" onerror="this.style.display='none';document.getElementById('qrError').hidden=false" ${total()>0?'':'style="display:none"'}>
+ <p id="qrError" hidden>Không tải được QR. Kiểm tra Internet hoặc chuyển khoản thủ công.</p>
  <p style="text-align:center">Số tiền: <b id="bankTotal">${money(total())}</b></p>
  <p class="muted">Kiểm tra giao dịch trong ứng dụng ngân hàng trước khi xác nhận.</p>
  `}
@@ -499,7 +503,7 @@ function cartPage(){
 function updateTotal(){
  if($('total'))$('total').textContent=money(total());
  if($('change')){ $('change').textContent=money(Math.abs(cash-total())); $('change').style.color=cash>=total()?'#16803c':'#e60023'; $('changeLabel').textContent=cash>=total()?'Tiền thừa':'Còn thiếu'; }
- if($('bankTotal'))$('bankTotal').textContent=money(total());
+ if($('bankTotal')){$('bankTotal').textContent=money(total());clearTimeout(qrTimer);$('dynamicQR').style.display='none';qrTimer=setTimeout(()=>{const q=$('dynamicQR');if(q&&total()>0){q.style.display='block';$('qrError').hidden=true;q.src=qrUrl();}},350);}
 }
 function cartQty(id,n){
  let p=cart.find(p=>p.id===id);
@@ -510,8 +514,8 @@ function removeCart(id){
  cart=cart.filter(p=>p.id!==id);
  save();cartPage();
 }
-async function checkout(){
- if(!window.cloudReady || window.cloudBusy){alert("Chưa kết nối Cloud hoặc đang lưu.");return;}
+function checkout(){
+ if(!cloudUser || !cloudReady){alert("Chua dong bo Cloud");return;}
  if(printing){alert("Máy in đang xử lý, vui lòng đợi.");return;}
  if(!cart.length)return;
  if(method==='cash'&&cash<total()){
@@ -520,7 +524,8 @@ async function checkout(){
  if(method==='bank'&&!confirm('Bạn đã kiểm tra và nhận đủ tiền chuyển khoản?'))return;
  let o={
  id:uid(),
- number:0,
+ number:"HD-"+uid().toUpperCase(),
+ createdBy:cloudUser.uid,
  date:new Date().toISOString(),
  items:JSON.parse(JSON.stringify(cart)),
  subtotal:subtotal(),
@@ -530,8 +535,8 @@ async function checkout(){
  change:method==='cash'?Math.max(0,cash-total()):0,
  customer:'Khách lẻ',phone:'',note:'',status:'Mới'
  };
- try{await window.cloudOrder(o); }catch(e){alert('Chưa xác nhận lưu đơn: '+e.message);return;}
- if(!orders.some(x=>x.id===o.id))orders.unshift(o);
+ orders.unshift(o);
+ try{localStorage.setItem('mx_orders',JSON.stringify(orders));}catch(e){orders.shift();alert('Không thể lưu đơn hàng.');return;}
  cart=[];discount=0;cash=0;
  customer='';phone='';orderNote='';
  save();
@@ -542,11 +547,11 @@ async function checkout(){
 function orderPage(){
  $('app').innerHTML=`
  <div class="row"><h2>Đơn hàng</h2>
- <button class="light" onclick="exportCSV()">Xuất CSV</button></div>
+ ${isAdmin()?`<button class="light" onclick="exportCSV()">Xuất CSV</button>`:""}</div>
  ${orders.map(o=>`
  <div class="card">
  <div class="row">
- <b>Đơn #${String(o.number).padStart(4,'0')}</b>
+ <b>Số hóa đơn: ${esc(o.number || o.id)}</b>
  <b class="price">${money(o.total)}</b>
  </div>
  <p class="muted">${new Date(o.date).toLocaleString('vi-VN')}</p>
@@ -564,11 +569,17 @@ function orderPage(){
  <button class="light full" onclick="printOrder('${o.id}')">🖨 In hóa đơn</button>
  </div>`).join('')||'<div class="empty">Chưa có đơn hàng</div>'}`;
 }
-async function setStatus(id,status){try{await window.cloudStatus(id,status);}catch(e){alert(e.message);orderPage();}}
+function setStatus(id,status){
+ if(status==="Đã hủy"&&!isAdmin()){orderPage();return;}
+ let o=orders.find(o=>o.id===id);
+ if(o)o.status=status;
+ save();orderPage();
+}
 
 function printOrder(id){const o=orders.find(x=>x.id===id);if(o)sendReceipt(o);}
 
 function statsPage(){
+ if(!isAdmin()){go("sale");return;}
  let now=new Date();
  let start=new Date();
  start.setHours(0,0,0,0);
@@ -605,6 +616,7 @@ function statsPage(){
 }
 
 function settings(){
+ if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel();return;}
  $('app').innerHTML=`
  <h2>Quản lý cửa hàng</h2>
  ${printerPanel()}
@@ -631,11 +643,12 @@ function settings(){
  </div></div><hr>`).join('')}
  </div>
  <div class="card">
- <h3>Mã QR thanh toán MB Bank</h3>
- ${qrImage?`<img class="qr" src="${esc(qrImage)}">`:''}
- <input type="file" accept="image/*" onchange="uploadQR(this)">
- <p class="muted">Chọn ảnh QR ngân hàng thật của cửa hàng.</p>
- <button class="light full" onclick="removeQR()">Xóa QR</button>
+ <h3>Tài khoản nhận chuyển khoản</h3>
+ <label>Mã ngân hàng (VD: MB, VCB, ACB)</label><input id="bankCode" value="${esc(bankConfig.bank)}">
+ <label>Số tài khoản</label><input id="bankAccount" inputmode="numeric" value="${esc(bankConfig.account)}">
+ <label>Chủ tài khoản</label><input id="bankOwner" value="${esc(bankConfig.owner)}">
+ <button class="btn full" onclick="saveBank()">Lưu tài khoản</button>
+ <p class="muted">QR VietQR cần Internet. Kiểm tra tên người nhận trên ứng dụng ngân hàng.</p>
  </div>
  <div class="card">
  <h3>Sao lưu dữ liệu</h3>
@@ -643,21 +656,32 @@ function settings(){
  <p>Khôi phục dữ liệu từ file JSON</p>
  <input type="file" accept=".json" onchange="restore(this)">
  <button class="light full" onclick="exportCSV()">Xuất đơn hàng CSV</button>
- </div>`;
+ </div>${cloudPanel()}`;
 }
 
+let draftPhoto='', photoBusy=false, photoGeneration=0;
+function productPhoto(p){return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.image||'')?`<img class="menu-photo" src="${esc(p.image)}" alt="${esc(p.name)}">`:`<div class="product-icon">${esc(p.icon||'🧋')}</div>`;}
+function previewPhoto(){const e=$('photoPreview');if(e)e.innerHTML=productPhoto({image:draftPhoto});}
+function clearPhoto(){photoGeneration++;photoBusy=false;draftPhoto='';previewPhoto();}
+async function pickPhoto(input){const f=input.files[0];if(!f)return;const gen=++photoGeneration;photoBusy=true;const url=URL.createObjectURL(f);try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');const scale=Math.min(1,320/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',0.65);if(data.length>24000)data=c.toDataURL('image/jpeg',0.35);if(data.length>24000)throw Error('Ảnh quá lớn, hãy chọn ảnh khác');if(gen===photoGeneration&&$('photoPreview')){draftPhoto=data;previewPhoto();}}catch(e){if(gen===photoGeneration)alert('Không đọc được ảnh: '+e.message);}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false;}}
 function editProduct(id){
+ if(!isAdmin())return;
  let p=products.find(p=>p.id===id)||{};
+ photoGeneration++;photoBusy=false;draftPhoto=p.image||'';
  openModal(`
  <h2>${id?'Sửa':'Thêm'} sản phẩm</h2>
  <input id="pName" placeholder="Tên sản phẩm" value="${esc(p.name)}">
  <input id="pPrice" type="number" min="0" placeholder="Giá bán" value="${p.price??''}">
  <input id="pCat" placeholder="Danh mục" value="${esc(p.cat)}">
  <input id="pIcon" placeholder="Biểu tượng" value="${esc(p.icon||'🧋')}">
+ <p>Hình ảnh thực tế</p><div id="photoPreview">${productPhoto(p)}</div>
+ <input type="file" accept="image/*" onchange="pickPhoto(this)">
+ <button class="light full" onclick="clearPhoto()">Xóa ảnh</button>
  <button class="btn full" onclick="saveProduct('${id||''}')">Lưu sản phẩm</button>
  <br><br><button class="light full" onclick="closeModal()">Đóng</button>`);
 }
 function saveProduct(id){
+ if(!isAdmin()||photoBusy)return;
  let name=$('pName').value.trim();
  let price=Number($('pPrice').value);
  if(!name||!$('pPrice').value||!Number.isFinite(price)||price<0){
@@ -665,7 +689,9 @@ function saveProduct(id){
  }
  let p={id:id||uid(),name,price,
  cat:$('pCat').value.trim()||'Khác',
- icon:$('pIcon').value||'🧋'};
+ icon:$('pIcon').value||'🧋',image:draftPhoto};
+ const next=id?products.map(x=>x.id===id?p:x):[...products,p];
+ if(new TextEncoder().encode(JSON.stringify({...config(),products:next})).length>800000){alert('Dung lượng ảnh đồng bộ đã đầy. Hãy xóa bớt ảnh.');return;}
  if(id)products=products.map(x=>x.id===id?p:x);
  else products.push(p);
  category='Tất cả';
@@ -708,8 +734,8 @@ function uploadQR(input){
  if(!file.type.startsWith('image/')){
  alert('Vui lòng chọn ảnh QR');return;
  }
- if(file.size>600000){
- alert('Vui lòng chọn ảnh dưới 600 KB');return;
+ if(file.size>2000000){
+ alert('Vui lòng chọn ảnh dưới 2 MB');return;
  }
  let reader=new FileReader();
  reader.onload=()=>{
@@ -722,15 +748,17 @@ function removeQR(){
  qrImage='';save();settings();
 }
 function download(name,data,type){
+ if(window.NativePrinter && NativePrinter.exportFile){NativePrinter.exportFile(name,data,type.split(";")[0]);return;}
  let url=URL.createObjectURL(new Blob([data],{type}));
  let a=document.createElement('a');
  a.href=url;a.download=name;a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function exportCSV(){
- let rows=[['Mã đơn','Ngày','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']];
+ if(!isAdmin())return;
+ let rows=[['Số hóa đơn','Ngày','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']];
  orders.forEach(o=>rows.push([
- o.number,new Date(o.date).toLocaleString('vi-VN'),
+ (o.number || o.id),new Date(o.date).toLocaleString('vi-VN'),
  o.customer,o.total,
  o.method==='cash'?'Tiền mặt':'Chuyển khoản',o.status
  ]));
@@ -742,12 +770,13 @@ function exportCSV(){
  download('MIXUE-don-hang.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 }
 function backup(){
+ if(!isAdmin())return;
  download('MIXUE-backup.json',JSON.stringify({
- products,toppings,orders,cart,qrImage
+ products,toppings,orders,cart,qrImage,bankConfig
  },null,2),'application/json');
 }
 function restore(input){
- alert("Khôi phục Cloud cần công cụ nhập dữ liệu riêng để tránh ghi đè đơn hàng.");return;
+ if(!isAdmin())return;
  let file=input.files[0];
  if(!file)return;
  let r=new FileReader();
@@ -760,7 +789,8 @@ function restore(input){
  if(!confirm('Thay thế dữ liệu hiện tại bằng bản sao lưu?'))return;
  products=d.products;
  toppings=d.toppings;
- orders=d.orders;
+ orders=[...new Map([...orders,...d.orders].map(o=>[o.id,o])).values()];
+ if(d.bankConfig)Object.assign(bankConfig,d.bankConfig);
  cart=Array.isArray(d.cart)?d.cart:[];
  qrImage=typeof d.qrImage==='string'&&d.qrImage.startsWith('data:image/')?d.qrImage:'';
  save();settings();
@@ -782,17 +812,17 @@ function cashKey(key){
  if(value.length<=12) setCash(Number(value)||0);
 }
 
-const printerConfig=Object.assign({auto:true,paper:'58',mode:'system',ip:'',port:9100},load('mx_printer_v22',{}));
+const printerConfig=Object.assign({auto:true,paper:'58',mode:'bluetooth',ip:'',port:9100},load('mx_printer_v22',{}));
 let device=null, channel=null, printing=false;
 function savePrinter(){try{localStorage.setItem('mx_printer_v22',JSON.stringify(printerConfig));}catch(e){alert('Không lưu được cài đặt máy in.');}}
-function connected(){return !!(device?.gatt?.connected&&channel);}
-function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</h3><p id="printerStatus">${printerConfig.mode==='wifi'?'WiFi / LAN: kiem tra ket noi ben duoi':connected()?'Đã kết nối: '+esc(device.name||'BLE'):'Chưa kết nối Bluetooth'}</p><label>Phương thức in</label><select onchange="printerConfig.mode=this.value;savePrinter();settings()"><option value="system" ${printerConfig.mode==='system'?'selected':''}>In qua hệ thống</option><option value="wifi" ${printerConfig.mode==='wifi'?'selected':''}>WiFi / LAN (TCP truc tiep)</option><option value="bluetooth" ${printerConfig.mode==='bluetooth'?'selected':''}>Bluetooth BLE / ESC-POS</option></select>${printerConfig.mode==='wifi'?`<div class="card"><h3>WiFi TCP / ESC-POS</h3><label>IP may in</label><input id="wifiIP" value="${esc(printerConfig.ip||'')}" placeholder="192.168.1.100" onchange="printerConfig.ip=this.value;savePrinter()"><label>Port</label><input type="number" value="${esc(printerConfig.port)}" onchange="printerConfig.port=Number(this.value);savePrinter()"><button class="btn" onclick="checkWifi()">Kiem tra ket noi WiFi</button><p class="muted">Can cung mang LAN. TCP ket noi thanh cong khong xac nhan giay da in.</p></div>`:''}<label>Khổ giấy</label><select onchange="printerConfig.paper=this.value;savePrinter()"><option value="58" ${printerConfig.paper==='58'?'selected':''}>58 mm</option><option value="80" ${printerConfig.paper==='80'?'selected':''}>80 mm</option></select><label class="printer-check"><input type="checkbox" ${printerConfig.auto?'checked':''} onchange="printerConfig.auto=this.checked;savePrinter()">Tự động in sau thanh toán</label><div class="printer-buttons"><button class="btn" onclick="connectPrinter()">Kết nối Bluetooth</button><button class="light" onclick="disconnectPrinter()">Ngắt kết nối</button></div><button class="btn full" onclick="testPrinter()">In thử bill</button><p class="muted">BLE cần trình duyệt và máy in tương thích. iPhone dùng in hệ thống hoặc ứng dụng của hãng máy in.</p></div>`;}
-function disconnectPrinter(){if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
-async function connectPrinter(){if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
+function connected(){if(window.NativePrinter)return NativePrinter.bluetoothConnected();return !!(device?.gatt?.connected&&channel);}
+function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</h3><p id="printerStatus">${printerConfig.mode==='wifi'?'WiFi / LAN: kiem tra ket noi ben duoi':connected()?'Đã kết nối: '+esc(window.NativePrinter?'Máy in Android':device.name||'BLE'):'Chưa kết nối Bluetooth'}</p><label>Phương thức in</label><select onchange="printerConfig.mode=this.value;savePrinter();settings()"><option value="system" ${printerConfig.mode==='system'?'selected':''}>In qua hệ thống</option><option value="wifi" ${printerConfig.mode==='wifi'?'selected':''}>WiFi / LAN (TCP truc tiep)</option><option value="bluetooth" ${printerConfig.mode==='bluetooth'?'selected':''}>Bluetooth Classic / ESC-POS</option></select>${printerConfig.mode==='wifi'?`<div class="card"><h3>WiFi TCP / ESC-POS</h3><label>IP may in</label><input id="wifiIP" value="${esc(printerConfig.ip||'')}" placeholder="192.168.1.100" onchange="printerConfig.ip=this.value;savePrinter()"><label>Port</label><input type="number" value="${esc(printerConfig.port)}" onchange="printerConfig.port=Number(this.value);savePrinter()"><button class="btn" onclick="checkWifi()">Kiem tra ket noi WiFi</button><p class="muted">Can cung mang LAN. TCP ket noi thanh cong khong xac nhan giay da in.</p></div>`:''}<label>Khổ giấy</label><select onchange="printerConfig.paper=this.value;savePrinter()"><option value="58" ${printerConfig.paper==='58'?'selected':''}>58 mm</option><option value="80" ${printerConfig.paper==='80'?'selected':''}>80 mm</option></select><label class="printer-check"><input type="checkbox" ${printerConfig.auto?'checked':''} onchange="printerConfig.auto=this.checked;savePrinter()">Tự động in sau thanh toán</label><div class="printer-buttons"><button class="btn" onclick="connectPrinter()">Kết nối Bluetooth</button><button class="light" onclick="disconnectPrinter()">Ngắt kết nối</button></div><button class="btn full" onclick="testPrinter()">In thử bill</button><p class="muted">Ghép đôi máy in trong Cài đặt Bluetooth Android trước. Hỗ trợ máy in Classic SPP ESC/POS.</p></div>`;}
+function disconnectPrinter(){if(window.NativePrinter){NativePrinter.disconnectBluetooth();if(page==='settings')settings();return;}if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
+async function connectPrinter(){if(window.NativePrinter){printerConfig.mode="bluetooth";savePrinter();NativePrinter.chooseBluetooth();return;}if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
 function ascii(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7e\n]/g,'');}
-function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','HOA DON BAN HANG','Don #'+o.number,new Date(o.date).toLocaleString('vi-VN'),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+t.name),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
-async function bluetoothPrint(o){if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
-function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Đơn #${esc(o.number)}<br>${esc(new Date(o.date).toLocaleString('vi-VN'))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(t.name)).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
+function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','Dia chi CH: 47 Pham Van Chieu','HOA DON BAN HANG','So hoa don: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN'),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+t.name),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
+async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receipt(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
+function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>Địa chỉ CH: 47 Phạm Văn Chiêu<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Số hóa đơn: ${esc(o.number || o.id)}<br>${esc(new Date(o.date).toLocaleString('vi-VN'))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(t.name)).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
 async function sendReceipt(o){if(printing){alert('Máy in đang xử lý.');return;}printing=true;try{if(printerConfig.mode==='bluetooth'){try{await bluetoothPrint(o);}catch(e){if(confirm('Không xác nhận được bill Bluetooth: '+e.message+'. Kiểm tra bill đã in để tránh trùng. Mở hộp thoại in dự phòng?'))systemPrint(o);}}else if(printerConfig.mode==='wifi'){try{await nativeSend(receipt(o),false);}catch(e){alert('Loi in WiFi: '+e.message+'. Kiem tra bill truoc khi in lai.');}}else systemPrint(o);}finally{printing=false;}}
 const nativePending={};let nativeSeq=0;
 window.nativeResult=(id,error)=>{const p=nativePending[id];if(!p)return;delete nativePending[id];clearTimeout(p.timer);error?p.reject(Error(error)):p.resolve();};
@@ -800,28 +830,12 @@ function nativeSend(text,test){return new Promise((resolve,reject)=>{if(!window.
 async function checkWifi(){try{await nativeSend('',true);alert('TCP ket noi thanh cong. Hay in thu bill.');}catch(e){alert(e.message);}}
 function testPrinter(){sendReceipt({number:'TEST',date:new Date().toISOString(),items:[{qty:1,name:'Trà sữa trân châu',price:30000,toppings:[{name:'Trân châu đen'}],note:'In thử'}],subtotal:30000,discount:0,total:30000,method:'cash',cash:50000,change:20000});}
 
-render();
-window.mxRead=()=>({products,toppings,qrImage,orders});
-window.mxApply=(key,value)=>{if(key==='products')products=value;if(key==='toppings')toppings=value;if(key==='qrImage')qrImage=value;if(key==='orders')orders=value; if(page==='orders'||page==='stats'||page==='sale'||page==='settings')render();};
+const bankConfig=Object.assign({bank:'MB',account:'2888258258',owner:'HỘ KINH DOANH MIXUE QUANG TRUNG'},load('mx_bank_v4',{}));
+let qrTimer;
+function qrUrl(){return 'https://img.vietqr.io/image/'+encodeURIComponent(bankConfig.bank)+'-'+encodeURIComponent(bankConfig.account)+'-compact2.png?amount='+Math.round(total())+'&addInfo='+encodeURIComponent('MIXUE QUANG TRUNG')+'&accountName='+encodeURIComponent(bankConfig.owner);}
+function saveBank(){if(!isAdmin())return;const bank=$('bankCode').value.trim().toUpperCase(),account=$('bankAccount').value.trim(),owner=$('bankOwner').value.trim();if(!/^[A-Z0-9]{2,15}$/.test(bank)||!/^\d{4,30}$/.test(account)||!owner){alert('Kiểm tra thông tin tài khoản');return;}Object.assign(bankConfig,{bank,account,owner});localStorage.setItem('mx_bank_v4',JSON.stringify(bankConfig));save();alert('Đã lưu tài khoản');settings();}
+window.bluetoothStatus=()=>{if(page==='settings')settings();};
 </script>
-<div id="cloudGate" style="position:fixed;inset:0;background:#fff;z-index:99999;display:grid;place-items:center;padding:20px"><div style="width:min(360px,100%)"><h2 style="color:#d71920">MIXUE ORDER CLOUD</h2><p id="cloudMsg">Đang tải Firebase...</p><input id="cloudEmail" type="email" placeholder="Email nhân viên"><input id="cloudPass" type="password" placeholder="Mật khẩu"><button class="btn full" id="cloudLogin">Đăng nhập</button></div></div>
-<div id="cloudBar" style="position:fixed;top:0;right:0;z-index:1000;background:white;padding:4px;font-size:11px"><span id="cloudState">Cloud: chưa kết nối</span> <button id="cloudLogout">Thoát</button></div>
-<script type="module">
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import {getFirestore,doc,collection,onSnapshot,runTransaction,setDoc,updateDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
-const app=initializeApp({apiKey:"AIzaSyAxFIPUuclUXsD5JtPM7hT22-kLV4yD9As",authDomain:"mixue-order-quang-trung.firebaseapp.com",projectId:"mixue-order-quang-trung",storageBucket:"mixue-order-quang-trung.firebasestorage.app",messagingSenderId:"508992795108",appId:"1:508992795108:web:82251beaea28df31a8d7f1"});
-const auth=getAuth(app),db=getFirestore(app), menu=doc(db,'store','menu'), counter=doc(db,'store','counter');
-let unsub=[], baseline={}, pending=false; window.cloudReady=false;
-const msg=t=>document.getElementById('cloudMsg').textContent=t;
-const state=t=>document.getElementById('cloudState').textContent=t;
-const gate=document.getElementById('cloudGate');
-document.getElementById('cloudLogin').onclick=async()=>{try{msg('Đang đăng nhập...');await signInWithEmailAndPassword(auth,document.getElementById('cloudEmail').value.trim(),document.getElementById('cloudPass').value);document.getElementById('cloudPass').value='';}catch(e){msg(e.message);}};
-document.getElementById('cloudLogout').onclick=()=>signOut(auth);
-window.cloudMenu=async()=>{if(pending)return;const current=window.mxRead(), patch={};for(const k of ['products','toppings','qrImage'])if(JSON.stringify(current[k])!==baseline[k])patch[k]=current[k];if(!Object.keys(patch).length)return;pending=true;try{await updateDoc(menu,patch);for(const k in patch)baseline[k]=JSON.stringify(patch[k]);}catch(e){alert('Không lưu được menu Cloud: '+e.message);}finally{pending=false;}};
-window.cloudOrder=async o=>{window.cloudBusy=true;try{await runTransaction(db,async tx=>{const ref=doc(db,'orders',o.id), existing=await tx.get(ref);if(existing.exists()){o.number=existing.data().number;return;}const c=await tx.get(counter);o.number=(c.exists()?c.data().number:0)+1;tx.set(counter,{number:o.number});tx.set(ref,o);});}finally{window.cloudBusy=false;}};
-window.cloudStatus=(id,status)=>updateDoc(doc(db,'orders',id),{status});
-onAuthStateChanged(auth,async user=>{unsub.forEach(f=>f());unsub=[];window.cloudReady=false;gate.style.display='grid';if(!user){msg('Đăng nhập bằng tài khoản đã cấp quyền');state('Cloud: chưa đăng nhập');return;}try{const initial=window.mxRead();await runTransaction(db,async tx=>{const m=await tx.get(menu);if(!m.exists())tx.set(menu,{products:initial.products,toppings:initial.toppings,qrImage:initial.qrImage.length<800000?initial.qrImage:''});});let mReady=false,oReady=false;const ready=()=>{if(mReady&&oReady){window.cloudReady=true;gate.style.display='none';state('Cloud: đã tải');}};const fail=e=>{window.cloudReady=false;gate.style.display='grid';msg(e.message);state('Cloud: lỗi');};unsub.push(onSnapshot(menu,{includeMetadataChanges:true},snap=>{if(!snap.exists())return;const d=snap.data();for(const k of ['products','toppings','qrImage']){baseline[k]=JSON.stringify(d[k]);window.mxApply(k,d[k]);}mReady=!snap.metadata.fromCache;ready();},fail));unsub.push(onSnapshot(collection(db,'orders'),{includeMetadataChanges:true},snap=>{window.mxApply('orders',snap.docs.map(d=>d.data()).sort((a,b)=>b.number-a.number));oReady=!snap.metadata.fromCache;ready();},fail));}catch(e){msg(e.message);}});
-</script>
+<script src="cloud.js"></script>
 </body>
 </html>
