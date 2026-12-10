@@ -265,6 +265,7 @@ let customer='', phone='', orderNote='';
 let period='today';
 
 function save(){
+ if(window.cloudSave) cloudSave();
  try{
   localStorage.setItem('mx_products',JSON.stringify(products));
   localStorage.setItem('mx_toppings',JSON.stringify(toppings));
@@ -296,6 +297,7 @@ function go(p){
  window.scrollTo(0,0);
 }
 function render(){
+ if(!window.cloudReady){return;}
  document.querySelectorAll('nav button').forEach(b=>
   b.classList.toggle('active',b.dataset.page===page));
  if(page==='sale') sale();
@@ -483,10 +485,10 @@ function cartPage(){
  <span id="changeLabel">${cash>=total()?"Tiền thừa":"Còn thiếu"}</span>
  <b id="change" style="color:${cash>=total()?'#16803c':'#e60023'}">${money(Math.abs(cash-total()))}</b>
  </div>`:`
- <h3 style="text-align:center">MB BANK</h3>
- <p style="text-align:center">MIXUE QUANG TRUNG</p>
- ${qrImage?`<img class="qr" src="${esc(qrImage)}">`:
- '<p class="empty">Chưa có QR. Vào Menu để tải ảnh QR ngân hàng.</p>'}
+ <h3 style="text-align:center">${esc(bankConfig.bank)}</h3>
+ <p style="text-align:center">${esc(bankConfig.owner)}<br>${esc(bankConfig.account)}</p>
+ <img id="dynamicQR" class="qr" alt="VietQR" src="${esc(qrUrl())}" onerror="this.style.display='none';document.getElementById('qrError').hidden=false" ${total()>0?'':'style="display:none"'}>
+ <p id="qrError" hidden>Không tải được QR. Kiểm tra Internet hoặc chuyển khoản thủ công.</p>
  <p style="text-align:center">Số tiền: <b id="bankTotal">${money(total())}</b></p>
  <p class="muted">Kiểm tra giao dịch trong ứng dụng ngân hàng trước khi xác nhận.</p>
  `}
@@ -498,7 +500,7 @@ function cartPage(){
 function updateTotal(){
  if($('total'))$('total').textContent=money(total());
  if($('change')){ $('change').textContent=money(Math.abs(cash-total())); $('change').style.color=cash>=total()?'#16803c':'#e60023'; $('changeLabel').textContent=cash>=total()?'Tiền thừa':'Còn thiếu'; }
- if($('bankTotal'))$('bankTotal').textContent=money(total());
+ if($('bankTotal')){$('bankTotal').textContent=money(total());clearTimeout(qrTimer);$('dynamicQR').style.display='none';qrTimer=setTimeout(()=>{const q=$('dynamicQR');if(q&&total()>0){q.style.display='block';$('qrError').hidden=true;q.src=qrUrl();}},350);}
 }
 function cartQty(id,n){
  let p=cart.find(p=>p.id===id);
@@ -510,6 +512,7 @@ function removeCart(id){
  save();cartPage();
 }
 function checkout(){
+ if(!cloudUser || !cloudReady){alert("Chua dong bo Cloud");return;}
  if(printing){alert("Máy in đang xử lý, vui lòng đợi.");return;}
  if(!cart.length)return;
  if(method==='cash'&&cash<total()){
@@ -518,7 +521,8 @@ function checkout(){
  if(method==='bank'&&!confirm('Bạn đã kiểm tra và nhận đủ tiền chuyển khoản?'))return;
  let o={
  id:uid(),
- number:orders.length+1,
+ number:uid(),
+ createdBy:cloudUser.uid,
  date:new Date().toISOString(),
  items:JSON.parse(JSON.stringify(cart)),
  subtotal:subtotal(),
@@ -540,7 +544,7 @@ function checkout(){
 function orderPage(){
  $('app').innerHTML=`
  <div class="row"><h2>Đơn hàng</h2>
- <button class="light" onclick="exportCSV()">Xuất CSV</button></div>
+ ${isAdmin()?`<button class="light" onclick="exportCSV()">Xuất CSV</button>`:""}</div>
  ${orders.map(o=>`
  <div class="card">
  <div class="row">
@@ -563,6 +567,7 @@ function orderPage(){
  </div>`).join('')||'<div class="empty">Chưa có đơn hàng</div>'}`;
 }
 function setStatus(id,status){
+ if(status==="Đã hủy"&&!isAdmin()){orderPage();return;}
  let o=orders.find(o=>o.id===id);
  if(o)o.status=status;
  save();orderPage();
@@ -571,6 +576,7 @@ function setStatus(id,status){
 function printOrder(id){const o=orders.find(x=>x.id===id);if(o)sendReceipt(o);}
 
 function statsPage(){
+ if(!isAdmin()){go("sale");return;}
  let now=new Date();
  let start=new Date();
  start.setHours(0,0,0,0);
@@ -607,8 +613,9 @@ function statsPage(){
 }
 
 function settings(){
+ if(!isAdmin()){ $("app").innerHTML=cloudPanel()+printerPanel();return;}
  $('app').innerHTML=`
- <h2>Quản lý cửa hàng</h2>
+ <h2>Quản lý cửa hàng</h2>${cloudPanel()}
  ${printerPanel()}
  <div class="card">
  <div class="row"><h3>Sản phẩm</h3>
@@ -633,11 +640,12 @@ function settings(){
  </div></div><hr>`).join('')}
  </div>
  <div class="card">
- <h3>Mã QR thanh toán MB Bank</h3>
- ${qrImage?`<img class="qr" src="${esc(qrImage)}">`:''}
- <input type="file" accept="image/*" onchange="uploadQR(this)">
- <p class="muted">Chọn ảnh QR ngân hàng thật của cửa hàng.</p>
- <button class="light full" onclick="removeQR()">Xóa QR</button>
+ <h3>Tài khoản nhận chuyển khoản</h3>
+ <label>Mã ngân hàng (VD: MB, VCB, ACB)</label><input id="bankCode" value="${esc(bankConfig.bank)}">
+ <label>Số tài khoản</label><input id="bankAccount" inputmode="numeric" value="${esc(bankConfig.account)}">
+ <label>Chủ tài khoản</label><input id="bankOwner" value="${esc(bankConfig.owner)}">
+ <button class="btn full" onclick="saveBank()">Lưu tài khoản</button>
+ <p class="muted">QR VietQR cần Internet. Kiểm tra tên người nhận trên ứng dụng ngân hàng.</p>
  </div>
  <div class="card">
  <h3>Sao lưu dữ liệu</h3>
@@ -724,12 +732,14 @@ function removeQR(){
  qrImage='';save();settings();
 }
 function download(name,data,type){
+ if(window.NativePrinter && NativePrinter.exportFile){NativePrinter.exportFile(name,data,type.split(";")[0]);return;}
  let url=URL.createObjectURL(new Blob([data],{type}));
  let a=document.createElement('a');
  a.href=url;a.download=name;a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function exportCSV(){
+ if(!isAdmin())return;
  let rows=[['Mã đơn','Ngày','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']];
  orders.forEach(o=>rows.push([
  o.number,new Date(o.date).toLocaleString('vi-VN'),
@@ -744,11 +754,13 @@ function exportCSV(){
  download('MIXUE-don-hang.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 }
 function backup(){
+ if(!isAdmin())return;
  download('MIXUE-backup.json',JSON.stringify({
- products,toppings,orders,cart,qrImage
+ products,toppings,orders,cart,qrImage,bankConfig
  },null,2),'application/json');
 }
 function restore(input){
+ if(!isAdmin())return;
  let file=input.files[0];
  if(!file)return;
  let r=new FileReader();
@@ -761,7 +773,8 @@ function restore(input){
  if(!confirm('Thay thế dữ liệu hiện tại bằng bản sao lưu?'))return;
  products=d.products;
  toppings=d.toppings;
- orders=d.orders;
+ orders=[...new Map([...orders,...d.orders].map(o=>[o.id,o])).values()];
+ if(d.bankConfig)Object.assign(bankConfig,d.bankConfig);
  cart=Array.isArray(d.cart)?d.cart:[];
  qrImage=typeof d.qrImage==='string'&&d.qrImage.startsWith('data:image/')?d.qrImage:'';
  save();settings();
@@ -783,16 +796,16 @@ function cashKey(key){
  if(value.length<=12) setCash(Number(value)||0);
 }
 
-const printerConfig=Object.assign({auto:true,paper:'58',mode:'system',ip:'',port:9100},load('mx_printer_v22',{}));
+const printerConfig=Object.assign({auto:true,paper:'58',mode:'bluetooth',ip:'',port:9100},load('mx_printer_v22',{}));
 let device=null, channel=null, printing=false;
 function savePrinter(){try{localStorage.setItem('mx_printer_v22',JSON.stringify(printerConfig));}catch(e){alert('Không lưu được cài đặt máy in.');}}
-function connected(){return !!(device?.gatt?.connected&&channel);}
-function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</h3><p id="printerStatus">${printerConfig.mode==='wifi'?'WiFi / LAN: kiem tra ket noi ben duoi':connected()?'Đã kết nối: '+esc(device.name||'BLE'):'Chưa kết nối Bluetooth'}</p><label>Phương thức in</label><select onchange="printerConfig.mode=this.value;savePrinter();settings()"><option value="system" ${printerConfig.mode==='system'?'selected':''}>In qua hệ thống</option><option value="wifi" ${printerConfig.mode==='wifi'?'selected':''}>WiFi / LAN (TCP truc tiep)</option><option value="bluetooth" ${printerConfig.mode==='bluetooth'?'selected':''}>Bluetooth BLE / ESC-POS</option></select>${printerConfig.mode==='wifi'?`<div class="card"><h3>WiFi TCP / ESC-POS</h3><label>IP may in</label><input id="wifiIP" value="${esc(printerConfig.ip||'')}" placeholder="192.168.1.100" onchange="printerConfig.ip=this.value;savePrinter()"><label>Port</label><input type="number" value="${esc(printerConfig.port)}" onchange="printerConfig.port=Number(this.value);savePrinter()"><button class="btn" onclick="checkWifi()">Kiem tra ket noi WiFi</button><p class="muted">Can cung mang LAN. TCP ket noi thanh cong khong xac nhan giay da in.</p></div>`:''}<label>Khổ giấy</label><select onchange="printerConfig.paper=this.value;savePrinter()"><option value="58" ${printerConfig.paper==='58'?'selected':''}>58 mm</option><option value="80" ${printerConfig.paper==='80'?'selected':''}>80 mm</option></select><label class="printer-check"><input type="checkbox" ${printerConfig.auto?'checked':''} onchange="printerConfig.auto=this.checked;savePrinter()">Tự động in sau thanh toán</label><div class="printer-buttons"><button class="btn" onclick="connectPrinter()">Kết nối Bluetooth</button><button class="light" onclick="disconnectPrinter()">Ngắt kết nối</button></div><button class="btn full" onclick="testPrinter()">In thử bill</button><p class="muted">BLE cần trình duyệt và máy in tương thích. iPhone dùng in hệ thống hoặc ứng dụng của hãng máy in.</p></div>`;}
-function disconnectPrinter(){if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
-async function connectPrinter(){if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
+function connected(){if(window.NativePrinter)return NativePrinter.bluetoothConnected();return !!(device?.gatt?.connected&&channel);}
+function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</h3><p id="printerStatus">${printerConfig.mode==='wifi'?'WiFi / LAN: kiem tra ket noi ben duoi':connected()?'Đã kết nối: '+esc(window.NativePrinter?'Máy in Android':device.name||'BLE'):'Chưa kết nối Bluetooth'}</p><label>Phương thức in</label><select onchange="printerConfig.mode=this.value;savePrinter();settings()"><option value="system" ${printerConfig.mode==='system'?'selected':''}>In qua hệ thống</option><option value="wifi" ${printerConfig.mode==='wifi'?'selected':''}>WiFi / LAN (TCP truc tiep)</option><option value="bluetooth" ${printerConfig.mode==='bluetooth'?'selected':''}>Bluetooth Classic / ESC-POS</option></select>${printerConfig.mode==='wifi'?`<div class="card"><h3>WiFi TCP / ESC-POS</h3><label>IP may in</label><input id="wifiIP" value="${esc(printerConfig.ip||'')}" placeholder="192.168.1.100" onchange="printerConfig.ip=this.value;savePrinter()"><label>Port</label><input type="number" value="${esc(printerConfig.port)}" onchange="printerConfig.port=Number(this.value);savePrinter()"><button class="btn" onclick="checkWifi()">Kiem tra ket noi WiFi</button><p class="muted">Can cung mang LAN. TCP ket noi thanh cong khong xac nhan giay da in.</p></div>`:''}<label>Khổ giấy</label><select onchange="printerConfig.paper=this.value;savePrinter()"><option value="58" ${printerConfig.paper==='58'?'selected':''}>58 mm</option><option value="80" ${printerConfig.paper==='80'?'selected':''}>80 mm</option></select><label class="printer-check"><input type="checkbox" ${printerConfig.auto?'checked':''} onchange="printerConfig.auto=this.checked;savePrinter()">Tự động in sau thanh toán</label><div class="printer-buttons"><button class="btn" onclick="connectPrinter()">Kết nối Bluetooth</button><button class="light" onclick="disconnectPrinter()">Ngắt kết nối</button></div><button class="btn full" onclick="testPrinter()">In thử bill</button><p class="muted">Ghép đôi máy in trong Cài đặt Bluetooth Android trước. Hỗ trợ máy in Classic SPP ESC/POS.</p></div>`;}
+function disconnectPrinter(){if(window.NativePrinter){NativePrinter.disconnectBluetooth();if(page==='settings')settings();return;}if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
+async function connectPrinter(){if(window.NativePrinter){printerConfig.mode="bluetooth";savePrinter();NativePrinter.chooseBluetooth();return;}if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
 function ascii(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7e\n]/g,'');}
 function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','HOA DON BAN HANG','Don #'+o.number,new Date(o.date).toLocaleString('vi-VN'),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+t.name),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
-async function bluetoothPrint(o){if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
+async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receipt(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
 function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Đơn #${esc(o.number)}<br>${esc(new Date(o.date).toLocaleString('vi-VN'))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(t.name)).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
 async function sendReceipt(o){if(printing){alert('Máy in đang xử lý.');return;}printing=true;try{if(printerConfig.mode==='bluetooth'){try{await bluetoothPrint(o);}catch(e){if(confirm('Không xác nhận được bill Bluetooth: '+e.message+'. Kiểm tra bill đã in để tránh trùng. Mở hộp thoại in dự phòng?'))systemPrint(o);}}else if(printerConfig.mode==='wifi'){try{await nativeSend(receipt(o),false);}catch(e){alert('Loi in WiFi: '+e.message+'. Kiem tra bill truoc khi in lai.');}}else systemPrint(o);}finally{printing=false;}}
 const nativePending={};let nativeSeq=0;
@@ -801,7 +814,12 @@ function nativeSend(text,test){return new Promise((resolve,reject)=>{if(!window.
 async function checkWifi(){try{await nativeSend('',true);alert('TCP ket noi thanh cong. Hay in thu bill.');}catch(e){alert(e.message);}}
 function testPrinter(){sendReceipt({number:'TEST',date:new Date().toISOString(),items:[{qty:1,name:'Trà sữa trân châu',price:30000,toppings:[{name:'Trân châu đen'}],note:'In thử'}],subtotal:30000,discount:0,total:30000,method:'cash',cash:50000,change:20000});}
 
-render();
+const bankConfig=Object.assign({bank:'MB',account:'2888258258',owner:'HỘ KINH DOANH MIXUE QUANG TRUNG'},load('mx_bank_v4',{}));
+let qrTimer;
+function qrUrl(){return 'https://img.vietqr.io/image/'+encodeURIComponent(bankConfig.bank)+'-'+encodeURIComponent(bankConfig.account)+'-compact2.png?amount='+Math.round(total())+'&addInfo='+encodeURIComponent('MIXUE QUANG TRUNG')+'&accountName='+encodeURIComponent(bankConfig.owner);}
+function saveBank(){if(!isAdmin())return;const bank=$('bankCode').value.trim().toUpperCase(),account=$('bankAccount').value.trim(),owner=$('bankOwner').value.trim();if(!/^[A-Z0-9]{2,15}$/.test(bank)||!/^\d{4,30}$/.test(account)||!owner){alert('Kiểm tra thông tin tài khoản');return;}Object.assign(bankConfig,{bank,account,owner});localStorage.setItem('mx_bank_v4',JSON.stringify(bankConfig));save();alert('Đã lưu tài khoản');settings();}
+window.bluetoothStatus=()=>{if(page==='settings')settings();};
 </script>
+<script src="cloud.js"></script>
 </body>
 </html>
