@@ -198,13 +198,15 @@ hr{border:0;border-top:1px solid #eee;margin:15px 0}
 #mxPrintArea{display:none}.printer-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.printer-check{display:flex;align-items:center;gap:12px}.printer-check input{width:22px;accent-color:var(--red)}
 @media print{body>*{display:none!important}body{margin:0!important;padding:0!important;background:white!important}#mxPrintArea{display:block!important;color:black;font:12px Arial;overflow-wrap:anywhere}#mxPrintArea h2{text-align:center;margin:0}#mxPrintArea p{margin:5px 0}}
 .menu-photo{width:100%;height:130px;object-fit:contain;border-radius:12px;background:#fff6f7}
+
+header{padding:10px 12px;border-radius:0 0 12px 12px;text-align:center}header h1{font-size:20px}header p{font-size:11px;margin:3px 0 0}main{padding:10px}body{padding-bottom:75px}nav{padding:5px 2px max(5px,env(safe-area-inset-bottom))}nav span{font-size:18px;margin-bottom:2px}nav button{font-size:11px;min-height:44px}.cartbar{bottom:58px}.sale-layout{display:grid;grid-template-columns:82px minmax(0,1fr);gap:8px;align-items:start}.sale-layout .categories{flex-direction:column;margin:0;gap:6px;position:sticky;top:8px;max-height:70vh;overflow:auto}.sale-layout .chip{white-space:normal;overflow-wrap:anywhere;border-radius:8px;padding:10px 4px;font-size:12px;min-height:42px}.sale-layout .grid{gap:7px}.sale-layout .product{padding:7px;border-radius:10px;min-width:0}.sale-layout .product h3{font-size:13px;margin:7px 0;overflow-wrap:anywhere}.sale-layout .product img,.sale-layout .product-icon{height:85px}.sale-layout .product-icon{font-size:42px;padding:8px}.sale-layout .row{gap:3px;flex-wrap:wrap}.sale-layout .price{font-size:12px}.sale-layout .light{padding:6px 9px}.account-card{overflow-wrap:anywhere}.account-card p{margin:8px 0}
 </style>
 </head>
 <body>
 
 <header>
- <h1>🍦 MIXUE ORDER</h1>
- <p>QUANG TRUNG • Hệ thống bán hàng V5.1 CLOUD</p>
+ <h1>MIXUE POS ORDER</h1>
+ <p>MIXUE QUANG TRUNG</p><p>Địa chỉ CH: 47 Phạm Văn Chiêu</p>
 </header>
 
 <main id="app"></main>
@@ -325,13 +327,13 @@ function sale(){
  <h2>Chọn món</h2>
  <input id="search" placeholder="🔍 Tìm kiếm sản phẩm..."
  value="${esc(search)}" oninput="search=this.value;showProducts()">
- <div class="categories">
+ <div class="sale-layout"><div class="categories">
  ${cats.map((c,i)=>`
  <button class="chip ${category===c?'active':''}"
  onclick="chooseCategory(${i})">${esc(c)}</button>
  `).join('')}
  </div>
- <div id="products" class="grid"></div>`;
+ <div id="products" class="grid"></div></div>`;
  showProducts();
 }
 
@@ -522,7 +524,7 @@ function checkout(){
  if(method==='bank'&&!confirm('Bạn đã kiểm tra và nhận đủ tiền chuyển khoản?'))return;
  let o={
  id:uid(),
- number:uid(),
+ number:"HD-"+uid().toUpperCase(),
  createdBy:cloudUser.uid,
  date:new Date().toISOString(),
  items:JSON.parse(JSON.stringify(cart)),
@@ -549,7 +551,7 @@ function orderPage(){
  ${orders.map(o=>`
  <div class="card">
  <div class="row">
- <b>Đơn #${String(o.number).padStart(4,'0')}</b>
+ <b>Số hóa đơn: ${esc(o.number || o.id)}</b>
  <b class="price">${money(o.total)}</b>
  </div>
  <p class="muted">${new Date(o.date).toLocaleString('vi-VN')}</p>
@@ -614,9 +616,9 @@ function statsPage(){
 }
 
 function settings(){
- if(!isAdmin()){ $("app").innerHTML=cloudPanel()+printerPanel();return;}
+ if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel();return;}
  $('app').innerHTML=`
- <h2>Quản lý cửa hàng</h2>${cloudPanel()}
+ <h2>Quản lý cửa hàng</h2>
  ${printerPanel()}
  <div class="card">
  <div class="row"><h3>Sản phẩm</h3>
@@ -654,7 +656,7 @@ function settings(){
  <p>Khôi phục dữ liệu từ file JSON</p>
  <input type="file" accept=".json" onchange="restore(this)">
  <button class="light full" onclick="exportCSV()">Xuất đơn hàng CSV</button>
- </div>`;
+ </div>${cloudPanel()}`;
 }
 
 let draftPhoto='', photoBusy=false, photoGeneration=0;
@@ -754,9 +756,9 @@ function download(name,data,type){
 }
 function exportCSV(){
  if(!isAdmin())return;
- let rows=[['Mã đơn','Ngày','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']];
+ let rows=[['Số hóa đơn','Ngày','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']];
  orders.forEach(o=>rows.push([
- o.number,new Date(o.date).toLocaleString('vi-VN'),
+ (o.number || o.id),new Date(o.date).toLocaleString('vi-VN'),
  o.customer,o.total,
  o.method==='cash'?'Tiền mặt':'Chuyển khoản',o.status
  ]));
@@ -818,9 +820,9 @@ function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</
 function disconnectPrinter(){if(window.NativePrinter){NativePrinter.disconnectBluetooth();if(page==='settings')settings();return;}if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
 async function connectPrinter(){if(window.NativePrinter){printerConfig.mode="bluetooth";savePrinter();NativePrinter.chooseBluetooth();return;}if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
 function ascii(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7e\n]/g,'');}
-function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','HOA DON BAN HANG','Don #'+o.number,new Date(o.date).toLocaleString('vi-VN'),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+t.name),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
+function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','Dia chi CH: 47 Pham Van Chieu','HOA DON BAN HANG','So hoa don: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN'),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+t.name),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
 async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receipt(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
-function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Đơn #${esc(o.number)}<br>${esc(new Date(o.date).toLocaleString('vi-VN'))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(t.name)).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
+function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>Địa chỉ CH: 47 Phạm Văn Chiêu<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Số hóa đơn: ${esc(o.number || o.id)}<br>${esc(new Date(o.date).toLocaleString('vi-VN'))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(t.name)).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
 async function sendReceipt(o){if(printing){alert('Máy in đang xử lý.');return;}printing=true;try{if(printerConfig.mode==='bluetooth'){try{await bluetoothPrint(o);}catch(e){if(confirm('Không xác nhận được bill Bluetooth: '+e.message+'. Kiểm tra bill đã in để tránh trùng. Mở hộp thoại in dự phòng?'))systemPrint(o);}}else if(printerConfig.mode==='wifi'){try{await nativeSend(receipt(o),false);}catch(e){alert('Loi in WiFi: '+e.message+'. Kiem tra bill truoc khi in lai.');}}else systemPrint(o);}finally{printing=false;}}
 const nativePending={};let nativeSeq=0;
 window.nativeResult=(id,error)=>{const p=nativePending[id];if(!p)return;delete nativePending[id];clearTimeout(p.timer);error?p.reject(Error(error)):p.resolve();};
