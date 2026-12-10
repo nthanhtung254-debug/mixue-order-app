@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#e60023">
-<title>MIXUE ORDER V3.0</title>
+<title>MIXUE POS ORDER</title>
 <style>
 *{box-sizing:border-box}
 :root{
@@ -197,13 +197,14 @@ hr{border:0;border-top:1px solid #eee;margin:15px 0}
 .cash-keyboard button:active,.quick-cash button:active{background:#e60023;color:white}
 #mxPrintArea{display:none}.printer-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.printer-check{display:flex;align-items:center;gap:12px}.printer-check input{width:22px;accent-color:var(--red)}
 @media print{body>*{display:none!important}body{margin:0!important;padding:0!important;background:white!important}#mxPrintArea{display:block!important;color:black;font:12px Arial;overflow-wrap:anywhere}#mxPrintArea h2{text-align:center;margin:0}#mxPrintArea p{margin:5px 0}}
+.menu-photo{width:100%;height:130px;object-fit:contain;border-radius:12px;background:#fff6f7}
 </style>
 </head>
 <body>
 
 <header>
  <h1>🍦 MIXUE ORDER</h1>
- <p>QUANG TRUNG • Hệ thống bán hàng V3.0</p>
+ <p>QUANG TRUNG • Hệ thống bán hàng V5.1 CLOUD</p>
 </header>
 
 <main id="app"></main>
@@ -345,7 +346,7 @@ function showProducts(){
  p.name.toLowerCase().includes(search.toLowerCase()));
  $('products').innerHTML=list.map(p=>`
  <div class="product" onclick="openProduct('${p.id}')">
- <div class="product-icon">${esc(p.icon||'🧋')}</div>
+ ${productPhoto(p)}
  <h3>${esc(p.name)}</h3>
  <div class="row">
  <span class="price">${money(p.price)}</span>
@@ -372,7 +373,7 @@ function openProduct(id){
  <h2>${esc(selected.name)}</h2>
  <button class="light" onclick="closeModal()">✕</button>
  </div>
- <div class="product-icon">${esc(selected.icon||'🧋')}</div>
+ ${productPhoto(selected)}
  <h2 class="price">${money(selected.price)}</h2>
  <h3>Chọn topping</h3>
  <p class="muted">Có thể chọn nhiều topping</p>
@@ -656,18 +657,29 @@ function settings(){
  </div>`;
 }
 
+let draftPhoto='', photoBusy=false, photoGeneration=0;
+function productPhoto(p){return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.image||'')?`<img class="menu-photo" src="${esc(p.image)}" alt="${esc(p.name)}">`:`<div class="product-icon">${esc(p.icon||'🧋')}</div>`;}
+function previewPhoto(){const e=$('photoPreview');if(e)e.innerHTML=productPhoto({image:draftPhoto});}
+function clearPhoto(){photoGeneration++;photoBusy=false;draftPhoto='';previewPhoto();}
+async function pickPhoto(input){const f=input.files[0];if(!f)return;const gen=++photoGeneration;photoBusy=true;const url=URL.createObjectURL(f);try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');const scale=Math.min(1,320/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',0.65);if(data.length>24000)data=c.toDataURL('image/jpeg',0.35);if(data.length>24000)throw Error('Ảnh quá lớn, hãy chọn ảnh khác');if(gen===photoGeneration&&$('photoPreview')){draftPhoto=data;previewPhoto();}}catch(e){if(gen===photoGeneration)alert('Không đọc được ảnh: '+e.message);}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false;}}
 function editProduct(id){
+ if(!isAdmin())return;
  let p=products.find(p=>p.id===id)||{};
+ photoGeneration++;photoBusy=false;draftPhoto=p.image||'';
  openModal(`
  <h2>${id?'Sửa':'Thêm'} sản phẩm</h2>
  <input id="pName" placeholder="Tên sản phẩm" value="${esc(p.name)}">
  <input id="pPrice" type="number" min="0" placeholder="Giá bán" value="${p.price??''}">
  <input id="pCat" placeholder="Danh mục" value="${esc(p.cat)}">
  <input id="pIcon" placeholder="Biểu tượng" value="${esc(p.icon||'🧋')}">
+ <p>Hình ảnh thực tế</p><div id="photoPreview">${productPhoto(p)}</div>
+ <input type="file" accept="image/*" onchange="pickPhoto(this)">
+ <button class="light full" onclick="clearPhoto()">Xóa ảnh</button>
  <button class="btn full" onclick="saveProduct('${id||''}')">Lưu sản phẩm</button>
  <br><br><button class="light full" onclick="closeModal()">Đóng</button>`);
 }
 function saveProduct(id){
+ if(!isAdmin()||photoBusy)return;
  let name=$('pName').value.trim();
  let price=Number($('pPrice').value);
  if(!name||!$('pPrice').value||!Number.isFinite(price)||price<0){
@@ -675,7 +687,9 @@ function saveProduct(id){
  }
  let p={id:id||uid(),name,price,
  cat:$('pCat').value.trim()||'Khác',
- icon:$('pIcon').value||'🧋'};
+ icon:$('pIcon').value||'🧋',image:draftPhoto};
+ const next=id?products.map(x=>x.id===id?p:x):[...products,p];
+ if(new TextEncoder().encode(JSON.stringify({...config(),products:next})).length>800000){alert('Dung lượng ảnh đồng bộ đã đầy. Hãy xóa bớt ảnh.');return;}
  if(id)products=products.map(x=>x.id===id?p:x);
  else products.push(p);
  category='Tất cả';
