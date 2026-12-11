@@ -270,6 +270,19 @@ let page='sale', category='Tất cả', search='';
 let selected=null, selectedTops=[], quantity=1;
 let method='cash', discount=0, cash=0;
 let customer='', phone='', orderNote='';
+function vnDay(value=new Date()){
+ const d=new Date(value); if(!Number.isFinite(d.getTime()))return '';
+ return new Date(d.getTime()+7*3600000).toISOString().slice(0,10);
+}
+let orderDate=vnDay(), lastOrderToday=orderDate, followOrderToday=true;
+function refreshOrderDay(){const today=vnDay();if(today!==lastOrderToday){lastOrderToday=today;if(followOrderToday)orderDate=today;return true;}return false;}
+function ordersForDay(day){return orders.filter(o=>vnDay(o.date)===day);}
+function chooseOrderDay(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||day>vnDay())return;orderDate=day;followOrderToday=day===vnDay();orderPage();}
+function shiftOrderDay(n){const d=new Date(orderDate+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);chooseOrderDay(d.toISOString().slice(0,10));}
+function checkOrderMidnight(){if(refreshOrderDay()&&followOrderToday&&page==='orders'&&window.cloudReady)orderPage();}
+setInterval(checkOrderMidnight,1000);
+document.addEventListener('visibilitychange',checkOrderMidnight);
+window.addEventListener('focus',checkOrderMidnight);
 let period='day';
 let statsDate=new Date().toLocaleDateString('sv-SE'), statsEnd=statsDate;
 let pageHistory=[];
@@ -304,6 +317,7 @@ function total(){
 }
 function go(p){
  if(page!==p){pageHistory.push(page);if(pageHistory.length>50)pageHistory.shift();}
+ if(p==='orders'&&page!==p){orderDate=vnDay();followOrderToday=true;}
  page=p;
  closeModal();
  render();
@@ -522,7 +536,9 @@ function removeCart(id){
  cart=cart.filter(p=>p.id!==id);
  save();cartPage();
 }
-function checkout(){
+let checkoutBusy=false;
+async function checkout(){
+ if(checkoutBusy)return;
  if(!cloudUser || !cloudReady || !ordersReady){alert("Chua dong bo Cloud");return;}
  if(printing){alert("Máy in đang xử lý, vui lòng đợi.");return;}
  if(!cart.length)return;
@@ -532,7 +548,7 @@ function checkout(){
  if(method==='bank'&&!confirm('Bạn đã kiểm tra và nhận đủ tiền chuyển khoản?'))return;
  let o={
  id:uid(),
- number:"HD-"+uid().toUpperCase(),
+ number:"",
  createdBy:cloudUser.uid,
  date:new Date().toISOString(),
  items:JSON.parse(JSON.stringify(cart)),
@@ -543,8 +559,14 @@ function checkout(){
  change:method==='cash'?Math.max(0,cash-total()):0,
  customer:'Khách lẻ',phone:'',note:'',status:'Mới'
  };
- orders.unshift(o);
- try{localStorage.setItem('mx_orders',JSON.stringify(orders));}catch(e){orders.shift();alert('Không thể lưu đơn hàng.');return;}
+ checkoutBusy=true;
+ try{await issueNumber(o);}
+ catch(e){alert('Chưa xác nhận được đơn hàng: '+e.message+' — kiểm tra lịch sử trước khi thử lại.');return;}
+ finally{checkoutBusy=false;}
+ orders=orders.filter(x=>x.id!==o.id);orders.unshift(o);
+ baseline.set(o.id,JSON.stringify(o));
+ try{localStorage.setItem('mx_orders',JSON.stringify(orders));}catch(e){console.warn(e);}
+
  cart=[];discount=0;cash=0;
  customer='';phone='';orderNote='';
  save();
@@ -553,16 +575,26 @@ function checkout(){
 }
 
 function orderPage(){
+ refreshOrderDay();
+ const list=ordersForDay(orderDate);
  $('app').innerHTML=`
  <div class="row"><h2>Đơn hàng</h2>
- ${isAdmin()?`<button class="light" onclick="exportCSV()">Xuất CSV</button>`:""}</div>
- ${orders.map(o=>`
+ ${isAdmin()?`<button class="light" onclick="exportCSV(orderDate)">Xuất CSV</button>`:""}</div>
+ <div class="card" style="padding:10px">
+ <div style="display:flex;gap:6px;align-items:center">
+ <button class="light" onclick="shiftOrderDay(-1)" aria-label="Ngày trước">‹</button>
+ <input aria-label="Chọn ngày đơn hàng" type="date" style="flex:1;min-width:0;margin:0" value="${esc(orderDate)}" max="${vnDay()}" onchange="chooseOrderDay(this.value)">
+ <button class="light" onclick="shiftOrderDay(1)" ${orderDate>=vnDay()?'disabled':''} aria-label="Ngày sau">›</button>
+ </div><button class="light full" onclick="chooseOrderDay(vnDay())">Hôm nay</button>
+ <p class="muted">${list.length} đơn hàng${isAdmin()?' • Doanh thu: '+money(list.filter(o=>o.status!=='Đã hủy').reduce((sum,o)=>sum+Number(o.total||0),0)):''}</p>
+ </div>
+ ${list.map(o=>`
  <div class="card">
  <div class="row">
  <b>Số hóa đơn: ${esc(o.number || o.id)}</b>
  <b class="price">${money(o.total)}</b>
  </div>
- <p class="muted">${new Date(o.date).toLocaleString('vi-VN')}</p>
+ <p class="muted">${new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
  ${o.items.map(p=>`
  <p>${p.qty} × ${esc(p.name)}
  <br><small class="muted">${p.toppings.map(t=>esc(topLabel(t))).join(', ')}</small>
@@ -575,7 +607,7 @@ function orderPage(){
  `<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
  </select>
  <button class="light full" onclick="printOrder('${o.id}')">🖨 In hóa đơn</button>
- </div>`).join('')||'<div class="empty">Chưa có đơn hàng</div>'}`;
+ </div>`).join('')||'<div class="empty">Chưa có đơn hàng trong ngày đã chọn</div>'}`;
 }
 function setStatus(id,status){
  if(status==="Đã hủy"&&!isAdmin()){orderPage();return;}
@@ -762,11 +794,11 @@ function download(name,data,type){
  a.href=url;a.download=name;a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function exportCSV(){
+function exportCSV(day){
  if(!isAdmin())return;
  let rows=[['Số hóa đơn','Ngày','Khách hàng','Tổng tiền','Thanh toán','Trạng thái']];
- orders.forEach(o=>rows.push([
- (o.number || o.id),new Date(o.date).toLocaleString('vi-VN'),
+ (day?ordersForDay(day):orders).forEach(o=>rows.push([
+ (o.number || o.id),new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),
  o.customer,o.total,
  o.method==='cash'?'Tiền mặt':'Chuyển khoản',o.status
  ]));
@@ -775,7 +807,7 @@ function exportCSV(){
  if(/^[=+\-@\t\r]/.test(s))s="'"+s;
  return '"'+s.replace(/"/g,'""')+'"';
  }).join(',')).join('\n');
- download('MIXUE-don-hang.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
+ download('MIXUE-don-hang'+(day?'-'+day:'')+'.csv','\uFEFF'+csv,'text/csv;charset=utf-8');
 }
 function backup(){
  if(!isAdmin())return;
@@ -828,9 +860,9 @@ function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</
 function disconnectPrinter(){if(window.NativePrinter){NativePrinter.disconnectBluetooth();if(page==='settings')settings();return;}if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
 async function connectPrinter(){if(window.NativePrinter){printerConfig.mode="bluetooth";savePrinter();NativePrinter.chooseBluetooth();return;}if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
 function ascii(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7e\n]/g,'');}
-function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','Dia chi CH: 47 Pham Van Chieu','HOA DON BAN HANG','So hoa don: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN'),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+topLabel(t)),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
+function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','Dia chi CH: 47 Pham Van Chieu','HOA DON BAN HANG','So hoa don: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(i.toppings||[]).map(t=>'+ '+topLabel(t)),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
 async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receipt(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
-function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>Địa chỉ CH: 47 Phạm Văn Chiêu<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Số hóa đơn: ${esc(o.number || o.id)}<br>${esc(new Date(o.date).toLocaleString('vi-VN'))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(topLabel(t))).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
+function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>Địa chỉ CH: 47 Phạm Văn Chiêu<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Số hóa đơn: ${esc(o.number || o.id)}<br>${esc(new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${(i.toppings||[]).map(t=>'+ '+esc(topLabel(t))).join('<br>')}<br>${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
 async function sendReceipt(o){if(printing){alert('Máy in đang xử lý.');return;}printing=true;try{if(printerConfig.mode==='bluetooth'){try{await bluetoothPrint(o);}catch(e){if(confirm('Không xác nhận được bill Bluetooth: '+e.message+'. Kiểm tra bill đã in để tránh trùng. Mở hộp thoại in dự phòng?'))systemPrint(o);}}else if(printerConfig.mode==='wifi'){try{await nativeSend(receipt(o),false);}catch(e){alert('Loi in WiFi: '+e.message+'. Kiem tra bill truoc khi in lai.');}}else systemPrint(o);}finally{printing=false;}}
 const nativePending={};let nativeSeq=0;
 window.nativeResult=(id,error)=>{const p=nativePending[id];if(!p)return;delete nativePending[id];clearTimeout(p.timer);error?p.reject(Error(error)):p.resolve();};

@@ -7,6 +7,11 @@ service cloud.firestore {
   function manager() { return signed() && role() == 'manager'; }
   match /users/{uid} { allow get: if signed() && request.auth.uid == uid; allow list, write: if false; }
   match /store/{id} { allow read: if staff(); allow create, update: if manager(); }
+  match /invoiceCounters/{day} {
+   allow get: if staff();
+   allow create: if staff() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == 1;
+   allow update: if staff() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last is int && request.resource.data.last == resource.data.last + 1;
+  }
   match /orders/{id} { allow read: if staff(); allow create: if staff() && request.resource.data.keys().hasOnly(['payload','status','createdBy']) && request.resource.data.payload is string && (manager() || (request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'Mới')); allow update: if manager() || (staff() && request.resource.data.createdBy == resource.data.createdBy && request.resource.data.status in ['Mới','Đang làm','Hoàn thành'] && resource.data.status != 'Đã hủy'); allow delete: if false; }
  }
 }

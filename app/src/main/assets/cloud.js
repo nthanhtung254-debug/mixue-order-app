@@ -23,3 +23,26 @@ async function login(){if(loggingIn)return;loggingIn=true;const btn=$('loginButt
 function logout(){if(Object.keys(pending).length||busy){alert('Đợi đồng bộ hoàn tất trước khi đăng xuất');return;}clearInterval(timer);clearTimeout(syncSoon);cloudUser=null;role='';ordersReady=false;pageHistory=[];cloudReady=false;window.cloudReady=false;cart=[];loginScreen();}
 if(!localStorage.getItem('mx_v5_migration')){localStorage.setItem('mx_v5_migration',JSON.stringify({products,toppings,orders,cart,qrImage,bankConfig}));}
 loginScreen();
+
+// Allocate the daily number and create the order in one atomic Firestore commit.
+async function issueNumber(o){
+ const day=vnDay(o.date), path='invoiceCounters/'+day;
+ const root=base.split('/documents/')[0]+'/documents/';
+ const name=root.split('https://firestore.googleapis.com/v1/')[1];
+ for(let attempt=0;attempt<8;attempt++){
+  let counter=null;
+  try{counter=await db(path);}catch(e){if(!/not found|NOT_FOUND|No document/i.test(e.message))throw e;}
+  const n=Number(counter?.fields?.last?.integerValue||0)+1;
+  o.number=String(n).padStart(3,'0');
+  try{
+   await req(root.slice(0,-1)+':commit','POST',{writes:[
+    {update:{name:name+path,fields:{last:{integerValue:String(n)}}},currentDocument:counter?{updateTime:counter.updateTime}:{exists:false}},
+    {update:{name:name+'orders/'+o.id,...pack(o)},currentDocument:{exists:false}}
+   ]},await token());return;
+  }catch(e){
+   try{const existing=unpack(await db('orders/'+o.id));Object.assign(o,existing);return;}catch(check){if(!/not found|NOT_FOUND|No document/i.test(check.message))throw e;}
+   if(!/precondition|already exists|aborted|concurrent|version/i.test(e.message))throw e;
+  }
+ }
+ throw Error('Máy bán hàng đang bận, vui lòng thử lại');
+}
