@@ -513,7 +513,7 @@ function cartPage(){
  <h3 style="text-align:center">${esc(bankConfig.bank)}</h3>
  <p style="text-align:center">${esc(bankConfig.owner)}<br>${esc(bankConfig.account)}</p>
  <img id="dynamicQR" class="qr" alt="VietQR" src="${esc(qrUrl())}" onerror="this.style.display='none';document.getElementById('qrError').hidden=false" ${total()>0?'':'style="display:none"'}>
- <p id="qrError" hidden>Không tải được QR. Kiểm tra Internet hoặc chuyển khoản thủ công.</p>
+ <p id="qrError" hidden>Không tải được QR. Kiểm tra Internet hoặc sử dụng QR chính thức MB Seller.</p>
  <p style="text-align:center">Số tiền: <b id="bankTotal">${money(total())}</b></p>
  <p class="muted">Kiểm tra giao dịch trong ứng dụng ngân hàng trước khi xác nhận.</p>
  `}
@@ -684,7 +684,7 @@ function settings(){
  <div class="card">
  <h3>Tài khoản nhận chuyển khoản</h3>
  <label>Mã ngân hàng (VD: MB, VCB, ACB)</label><input id="bankCode" value="${esc(bankConfig.bank)}">
- <label>Số tài khoản</label><input id="bankAccount" inputmode="numeric" value="${esc(bankConfig.account)}">
+ <label>Số tài khoản</label><input id="bankAccount" inputmode="text" autocapitalize="characters" value="${esc(bankConfig.account)}">
  <label>Chủ tài khoản</label><input id="bankOwner" value="${esc(bankConfig.owner)}">
  <button class="btn full" onclick="saveBank()">Lưu tài khoản</button>
  <p class="muted">QR VietQR cần Internet. Kiểm tra tên người nhận trên ứng dụng ngân hàng.</p>
@@ -870,10 +870,10 @@ function nativeSend(text,test){return new Promise((resolve,reject)=>{if(!window.
 async function checkWifi(){try{await nativeSend('',true);alert('TCP ket noi thanh cong. Hay in thu bill.');}catch(e){alert(e.message);}}
 function testPrinter(){sendReceipt({number:'TEST',date:new Date().toISOString(),items:[{qty:1,name:'Trà sữa trân châu',price:30000,toppings:[{name:'Trân châu đen'}],note:'In thử'}],subtotal:30000,discount:0,total:30000,method:'cash',cash:50000,change:20000});}
 
-const bankConfig=Object.assign({bank:'MB',account:'2888258258',owner:'HỘ KINH DOANH MIXUE QUANG TRUNG'},load('mx_bank_v4',{}));
+const bankConfig=Object.assign({bank:'MB',account:'VQRQAJQJL7585',owner:'HỘ KINH DOANH MIXUE QUANG TRUNG'},load('mx_bank_v4',{}));
 let qrTimer;
 function qrUrl(){return 'https://img.vietqr.io/image/'+encodeURIComponent(bankConfig.bank)+'-'+encodeURIComponent(bankConfig.account)+'-compact2.png?amount='+Math.round(total())+'&addInfo='+encodeURIComponent('MIXUE QUANG TRUNG')+'&accountName='+encodeURIComponent(bankConfig.owner);}
-function saveBank(){if(!isAdmin())return;const bank=$('bankCode').value.trim().toUpperCase(),account=$('bankAccount').value.trim(),owner=$('bankOwner').value.trim();if(!/^[A-Z0-9]{2,15}$/.test(bank)||!/^\d{4,30}$/.test(account)||!owner){alert('Kiểm tra thông tin tài khoản');return;}Object.assign(bankConfig,{bank,account,owner});localStorage.setItem('mx_bank_v4',JSON.stringify(bankConfig));save();alert('Đã lưu tài khoản');settings();}
+function saveBank(){if(!isAdmin())return;const bank=$('bankCode').value.trim().toUpperCase(),account=$('bankAccount').value.trim().toUpperCase(),owner=$('bankOwner').value.trim();if(!/^[A-Z0-9]{2,15}$/.test(bank)||!/^[A-Z0-9]{4,30}$/.test(account)||!owner){alert('Kiểm tra thông tin tài khoản');return;}Object.assign(bankConfig,{bank,account,owner});localStorage.setItem('mx_bank_v4',JSON.stringify(bankConfig));save();alert('Đã lưu tài khoản');settings();}
 window.bluetoothStatus=()=>{if(page==='settings')settings();};
 </script>
 <script src="cloud.js"></script>
