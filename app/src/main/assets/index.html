@@ -206,7 +206,7 @@ header{padding:10px 12px;border-radius:0 0 12px 12px;text-align:center}header h1
 header{padding:8px 12px}header h1{font-size:19px}
  .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #eee}.top-row>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.top-qty{display:flex;align-items:center;gap:4px;flex-shrink:0}.top-qty button{width:36px;height:40px;padding:0;background:#fff0f2;color:#d90023}.top-qty input{width:48px;padding:4px;text-align:center;margin:0;height:40px}
 header{background:linear-gradient(115deg,#a90828,#e60023 65%,#a90828);position:relative;overflow:hidden}header h1,header p{position:relative;z-index:1}header:after{content:'❄  ·  ❅  ·  ❄';position:absolute;inset:0;opacity:.35;font-size:28px;letter-spacing:20px;pointer-events:none;animation:winterSnow 6s linear infinite}body.no-snow header:after{display:none}@keyframes winterSnow{from{transform:translateY(-35px)}to{transform:translateY(85px)}}@media(prefers-reduced-motion:reduce){header:after{animation:none}}.winter-label{color:#e2f6ff;letter-spacing:1px}.winter-report{border:1px solid #b9dce9}.winter-report .row{gap:8px}.winter-report .row p{overflow-wrap:anywhere;flex:1}
-</style>
+.cash-display{padding:0 9px}#cashInput{font-size:24px;padding:5px 0}.quick-cash,.cash-keyboard{gap:4px;margin:6px 0}.quick-cash button{padding:6px 2px;font-size:12px;min-height:32px}.cash-keyboard button{height:38px;min-height:38px;padding:4px;font-size:20px}.cash-keyboard+button{padding:6px;min-height:32px}.manage-category{border:1px solid #e5e7eb;border-radius:9px;margin:7px 0;padding:8px}.manage-category summary{cursor:pointer;font-weight:bold;padding:6px 0}.manage-product{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #eee}.manage-product>div:first-child{min-width:0;overflow-wrap:anywhere}.manage-actions{display:flex;gap:4px;flex-shrink:0}.manage-actions button{padding:6px 8px;font-size:12px}.manage-product p{margin:4px 0}</style>
 </head>
 <body>
 
@@ -484,9 +484,7 @@ function cartPage(){
  '<div class="empty">🛒 Giỏ hàng đang trống</div>'}
  <div class="card">
  <div class="row"><span>Tạm tính</span><b>${money(subtotal())}</b></div>
- <p>Giảm giá (VNĐ)</p>
- <input type="number" min="0" value="${discount}"
- oninput="discount=Math.max(0,Number(this.value)||0);updateTotal()">
+ ${cart.reduce((n,p)=>n+(Number(p.toppingDiscount)||0)*p.qty,0)>0?`<div class="row"><span>Ưu đãi topping (đã trừ)</span><b class="price">−${money(cart.reduce((n,p)=>n+(Number(p.toppingDiscount)||0)*p.qty,0))}</b></div>`:''}
  <hr>
  <div class="row"><b>Tổng thanh toán</b>
  <span class="total" id="total">${money(total())}</span></div>
@@ -562,7 +560,7 @@ async function checkout(){
  total:total(),
  method,cash:method==='cash'?cash:0,
  change:method==='cash'?Math.max(0,cash-total()):0,
- customer:'Khách lẻ',phone:'',note:'',status:'Mới'
+ customer:'Khách lẻ',phone:'',note:'',status:'Hoàn thành'
  };
  checkoutBusy=true;
  try{await issueNumber(o);}
@@ -607,10 +605,7 @@ function orderPage(){
  <hr>
  <p>${o.method==='cash'?'💵 Tiền mặt':'🏦 Chuyển khoản'}</p>
  <p>${esc(o.customer)} ${esc(o.phone)}</p>
- <select onchange="setStatus('${o.id}',this.value)">
- ${['Mới','Đang làm','Hoàn thành','Đã hủy'].map(s=>
- `<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
- </select>
+ ${o.status==='Đã hủy'?'<p class="muted">Đã hủy</p>':''}
  <button class="light full" onclick="printOrder('${o.id}')">🖨 In hóa đơn</button>
  </div>`).join('')||'<div class="empty">Chưa có đơn hàng trong ngày đã chọn</div>'}`;
 }
@@ -660,7 +655,7 @@ function statsPage(){
  <p>Chuyển khoản: <b>${money(list.filter(o=>o.method==='bank').reduce((s,o)=>s+o.total,0))}</b></p>
  </div>
  <div class="card winter-report"><h3>Sản phẩm bán ra</h3>${reportData.products.map(x=>`<div class="row"><p>${esc(x.name)} · ${money(x.value)}</p><b>${x.qty}</b></div>`).join('')||'Chưa có dữ liệu'}</div>
- <div class="card winter-report"><h3>Topping bán ra</h3>${reportData.tops.map(x=>`<div class="row"><p>${esc(x.name)} · ${money(x.value)}</p><b>${x.qty}</b></div>`).join('')||'Chưa có dữ liệu'}<hr><p>Tổng số phần: <b>${reportData.tops.reduce((n,x)=>n+x.qty,0)}</b></p><p>Giảm topping: ${money(reportData.saving)}</p><p>Tiền topping sau ưu đãi: ${money(reportData.tops.reduce((n,x)=>n+x.value,0)-reportData.saving)}</p><p class="muted">Chưa trừ giảm giá chung của đơn. Đơn cũ dùng dữ liệu đã lưu.</p><button class="light full" onclick="exportSales()">Xuất CSV sản phẩm & topping</button></div>
+ <div class="card winter-report"><h3>Topping bán ra</h3>${reportData.tops.map(x=>`<div class="row"><p>${esc(x.name)} · ${money(x.value)}</p><b>${x.qty}</b></div>`).join('')||'Chưa có dữ liệu'}<hr><p>Tổng số phần: <b>${reportData.tops.reduce((n,x)=>n+x.qty,0)}</b></p><p>Tiền topping sau ưu đãi: ${money(reportData.tops.reduce((n,x)=>n+x.value,0)-reportData.saving)}</p><div class="row"><b>Tổng tiền đã giảm topping</b><b class="price">${money(reportData.saving)}</b></div><button class="light full" onclick="exportSales()">Xuất CSV sản phẩm & topping</button></div>
  <div class="card"><h3>Món bán chạy</h3>
  ${Object.entries(rank).sort((a,b)=>b[1]-a[1]).map(([n,q])=>
  `<div class="row"><p>${esc(n)}</p><b>${q}</b></div>`).join('')||'Chưa có dữ liệu'}
@@ -675,13 +670,7 @@ function settings(){
  <div class="card">
  <div class="row"><h3>Sản phẩm</h3>
  <button class="btn" onclick="editProduct()">＋ Thêm</button></div>
- ${products.map(p=>`
- <div class="row">
- <div><b>${esc(p.name)}</b><p class="price">${money(p.price)}</p></div>
- <div>
- <button class="light" onclick="editProduct('${p.id}')">Sửa</button>
- <button class="danger" onclick="deleteProduct('${p.id}')">Xóa</button>
- </div></div><hr>`).join('')}
+ ${[...new Set(products.map(p=>p.cat||'Chưa phân loại'))].map(c=>{const group=products.filter(p=>(p.cat||'Chưa phân loại')===c);return `<details class="manage-category"><summary>${esc(c)} · ${group.length} món</summary>${group.map(p=>`<div class="manage-product"><div><b>${esc(p.name)}</b><p class="price">${money(p.price)}</p></div><div class="manage-actions"><button class="light" onclick="editProduct('${p.id}')">Sửa</button><button class="danger" onclick="deleteProduct('${p.id}')">Xóa</button></div></div>`).join('')}</details>`;}).join('')}
  </div>
  <div class="card">
  <div class="row"><h3>Quản lý topping</h3>
