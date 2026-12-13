@@ -208,13 +208,44 @@ header{padding:8px 12px}header h1{font-size:19px}
 header{background:linear-gradient(115deg,#a90828,#e60023 65%,#a90828);position:relative;overflow:hidden}header h1,header p{position:relative;z-index:1}header:after{content:none;position:absolute;inset:0;opacity:.35;font-size:28px;letter-spacing:20px;pointer-events:none;animation:winterSnow 6s linear infinite}body.no-snow header:after{display:none}@keyframes winterSnow{from{transform:translateY(-35px)}to{transform:translateY(85px)}}@media(prefers-reduced-motion:reduce){header:after{animation:none}}.winter-label{color:#e2f6ff;letter-spacing:1px}.winter-report{border:1px solid #b9dce9}.winter-report .row{gap:8px}.winter-report .row p{overflow-wrap:anywhere;flex:1}
 .cash-display{padding:0 9px}#cashInput{font-size:24px;padding:5px 0}.quick-cash,.cash-keyboard{gap:4px;margin:6px 0}.quick-cash button{padding:6px 2px;font-size:12px;min-height:32px}.cash-keyboard button{height:38px;min-height:38px;padding:4px;font-size:20px}.cash-keyboard+button{padding:6px;min-height:32px}.manage-category{border:1px solid #e5e7eb;border-radius:9px;margin:7px 0;padding:8px}.manage-category summary{cursor:pointer;font-weight:bold;padding:6px 0}.manage-product{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-top:1px solid #eee}.manage-product>div:first-child{min-width:0;overflow-wrap:anywhere}.manage-actions{display:flex;gap:4px;flex-shrink:0}.manage-actions button{padding:6px 8px;font-size:12px}.manage-product p{margin:4px 0}
  .drink-options{display:grid;gap:6px;margin:8px 0 12px}.drink-options label{font-size:13px;font-weight:700;margin:0}.drink-choices{display:flex;gap:4px}.drink-choices label{flex:1;min-width:0;cursor:pointer}.drink-choices input{position:absolute;opacity:0;width:1px;height:1px}.drink-choices span{display:block;text-align:center;border:1px solid #ddd;border-radius:8px;padding:8px 2px;font-size:12px;white-space:nowrap}.drink-choices input:checked+span{background:#d90023;color:white;border-color:#d90023}.drink-choices input:focus-visible+span{outline:2px solid #333}.top-row{padding:3px 0;gap:5px;font-size:13px}.top-row>div:first-child{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.top-row .price{font-size:12px;white-space:nowrap}.top-qty button{width:30px;height:34px}.top-qty input{width:36px;height:34px;font-size:14px}.top-qty{gap:3px}#itemNote{min-height:64px}
+
+.pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pay-methods button{font-size:14px;padding:8px 4px;min-height:38px;white-space:nowrap}.pay-fixed{position:fixed;bottom:var(--nav-height,65px);left:0;right:0;padding:8px 10px;background:white;z-index:19;box-shadow:0 -2px 12px #0001}.pay-fixed button{margin:0;padding:12px;font-size:16px}#app:has(.pay-fixed){padding-bottom:70px}.admin-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.admin-kpi{background:#fff4f4;border-radius:10px;padding:12px;min-width:0;overflow-wrap:anywhere}.admin-kpi b{display:block;color:#b91c24;font-size:19px}.admin-kpi small{color:#555}.admin-chart-row{margin:12px 0}.admin-track{height:12px;background:#eee;border-radius:6px;overflow:hidden}.admin-fill{height:100%;background:#d52229;border-radius:6px}.admin-store{border:1px solid #eee;border-radius:12px;padding:12px;margin:10px 0}.admin-store summary{cursor:pointer;padding:8px 0}.admin-store p{margin:6px 0}.admin-store button{font-size:12px;padding:8px}.admin-heading{color:#b91c24}.admin-table{width:100%;border-collapse:collapse;font-size:13px}.admin-table td{padding:6px 2px;border-bottom:1px solid #eee;overflow-wrap:anywhere}.admin-table td:last-child{text-align:right}.admin-toolbar{display:flex;gap:6px;align-items:center}.admin-toolbar input{flex:1;min-width:0}.admin-toolbar button{font-size:12px;padding:8px}
+
+/* Winter theme: decorative layers never receive pointer events. */
+:root{--bg:#eaf4fa;--red:#d71932}
+body{background:linear-gradient(160deg,#f8fcff 0%,#e5f1fa 55%,#f7fbff 100%);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:radial-gradient(circle,#fff 2px,transparent 3px),radial-gradient(circle,#b9d9ed 1px,transparent 2px);background-size:39px 49px,67px 73px;opacity:.75}
+header{background:linear-gradient(115deg,#9c0929,#d71932 55%,#a90b2b);padding:14px 45px 17px;border-bottom:3px solid #fff;box-shadow:0 4px 12px #9ab9d044}
+header:before{content:"☃";position:absolute;left:10px;bottom:8px;font-size:32px;pointer-events:none}header:after{content:"🎄";inset:auto 10px 8px auto;opacity:1;font-size:30px;letter-spacing:0;animation:none}body.no-snow header:after{display:block}
+.winter-label{color:#fff;letter-spacing:1.3px;font-weight:bold}#storeTitle:empty,#storeAddress:empty{display:none}
+main{position:relative}.card,.product,.sheet{background:#fff;border:1px solid #d7e7f1;box-shadow:0 3px 14px #739ab51a}.card h2,.card h3{color:#253c50}.product-icon,.menu-photo{background:linear-gradient(145deg,#fff5f5,#eaf6ff)}
+nav,.pay-fixed{background:#f9fdff;border-top:1px solid #c8e0ee}.chip:not(.active){background:#f7fcff;border:1px solid #d5e7f2}.admin-kpi{background:linear-gradient(145deg,#fff4f5,#edf7ff)}.admin-store{border-color:#d7e7f1}.admin-track{background:#e5f0f7}.cash-keyboard button{background:#edf4fa}
+.winter-flakes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:18}.winter-flakes i{position:absolute;top:-30px;color:#a3c9e1;text-shadow:0 0 2px white;font-style:normal;opacity:.42;animation:flakeFall linear infinite;will-change:transform}.no-snow .winter-flakes{display:none}@keyframes flakeFall{from{transform:translate3d(0,-25px,0)}to{transform:translate3d(22px,110vh,0)}}
+@media(prefers-reduced-motion:reduce){.winter-flakes{display:none}}@media print{body:before,.winter-flakes{display:none!important}}
+
+/* Independent sales viewport; other pages retain normal document scrolling. */
+@media screen {
+ body:has(#app > .sale-layout){height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;}
+ body:has(#app > .sale-layout)>header{flex:0 0 auto;}
+ #app:has(> .sale-layout){display:flex;flex-direction:column;flex:1 1 0;min-height:0;width:100%;margin:0 auto;overflow:hidden;padding:8px 10px;}
+ #app:has(> .sale-layout)>h2{flex:none;margin:4px 0 6px;}
+ #app:has(> .sale-layout)>#search{flex:none;margin:0 0 7px;padding:10px;}
+ #app>.sale-layout{flex:1 1 0;min-height:0;overflow:hidden;align-items:stretch;}
+ #app>.sale-layout>.categories{position:static;max-height:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;}
+ #app>.sale-layout>.categories>.chip{flex-shrink:0;}
+ #app>.sale-layout>#products{min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;overscroll-behavior:contain;padding:0 2px 6px 0;}
+ body:has(#app > .sale-layout)>#cartbar{position:relative;inset:auto;flex:none;width:calc(100% - 20px);margin:0 auto 5px;}
+ body:has(#app > .sale-layout)>#cartbar button{padding:10px 5px;font-size:14px;}
+ body:has(#app > .sale-layout)>nav{position:relative;inset:auto;flex:none;}
+}
 </style>
 </head>
 <body>
+<div class="winter-flakes" aria-hidden="true"><i style="left:3%;font-size:12px;animation-duration:13s;animation-delay:-0s">❄</i><i style="left:13%;font-size:16px;animation-duration:16s;animation-delay:-3s">❄</i><i style="left:25%;font-size:20px;animation-duration:19s;animation-delay:-6s">❄</i><i style="left:38%;font-size:12px;animation-duration:22s;animation-delay:-9s">❄</i><i style="left:51%;font-size:16px;animation-duration:25s;animation-delay:-12s">❄</i><i style="left:64%;font-size:20px;animation-duration:13s;animation-delay:-15s">❄</i><i style="left:77%;font-size:12px;animation-duration:16s;animation-delay:-18s">❄</i><i style="left:89%;font-size:16px;animation-duration:19s;animation-delay:-21s">❄</i><i style="left:97%;font-size:20px;animation-duration:22s;animation-delay:-24s">❄</i></div>
 
 <header>
  <h1>MIXUE POS ORDER</h1>
- <p class="winter-label">V7.1 · MULTI STORE</p><p id="storeTitle"></p><p id="storeAddress"></p>
+ <p class="winter-label">❄ MÙA ĐÔNG MIXUE ❄</p><p id="storeTitle"></p><p id="storeAddress"></p>
 </header>
 
 <main id="app"></main>
@@ -469,6 +500,7 @@ function addCart(){
 }
 
 function cartPage(){
+ document.documentElement.style.setProperty("--nav-height",document.querySelector("nav").getBoundingClientRect().height+"px");
  $('app').innerHTML=`
  <h2>Giỏ hàng</h2>
  ${cart.map(p=>`
@@ -497,7 +529,7 @@ function cartPage(){
  </div>
  <div class="card">
  <h3>Phương thức thanh toán</h3>
- <div class="row">
+ <div class="pay-methods">
  <button class="${method==='cash'?'btn':'light'}"
  onclick="method='cash';cartPage()">💵 Tiền mặt</button>
  <button class="${method==='bank'?'btn':'light'}"
@@ -527,8 +559,8 @@ function cartPage(){
  <p class="muted">Kiểm tra giao dịch trong ứng dụng ngân hàng trước khi xác nhận.</p>
  `}
  </div>
- <button class="btn full" ${!cart.length?'disabled':''}
- onclick="checkout()">Xác nhận thanh toán</button>`;
+ <div class="pay-fixed"><button class="btn full" ${!cart.length?'disabled':''}
+ onclick="checkout()">Xác nhận thanh toán</button></div>`;
 }
 
 function updateTotal(){
