@@ -13,10 +13,10 @@ service cloud.firestore {
   function updateOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == resource.data.createdBy && (manage(s) || (resource.data.status != 'Đã hủy' && request.resource.data.status in ['Mới','Đang làm','Hoàn thành'])); }
   match /users/{uid} { allow get: if request.auth != null && (request.auth.uid == uid || admin()); allow list: if admin(); }
   match /stores/{s} {
-   allow get: if access(s); allow list: if admin();
-   match /store/{id} { allow read: if access(s) && s == '2635NAT'; allow create, update: if s == '2635NAT' && manage(s) && configValid(); }
-   match /orders/{id} { allow read: if s == '2635NAT' && access(s); allow create: if s == '2635NAT' && createOrder(s); allow update: if s == '2635NAT' && updateOrder(s); }
-   match /invoiceCounters/{day} { allow get: if s == '2635NAT' && access(s); allow create: if s == '2635NAT' && access(s) && counterValid() && request.resource.data.last == 1; allow update: if s == '2635NAT' && access(s) && counterValid() && request.resource.data.last == resource.data.last + 1; }
+   allow get: if admin() || access(s); allow list: if admin();
+   match /store/{id} { allow read: if access(s) && s != '2636PVC'; allow create, update: if s != '2636PVC' && manage(s) && configValid(); }
+   match /orders/{id} { allow read: if s != '2636PVC' && access(s); allow create: if s != '2636PVC' && createOrder(s); allow update: if s != '2636PVC' && updateOrder(s); }
+   match /invoiceCounters/{day} { allow get: if s != '2636PVC' && access(s); allow create: if s != '2636PVC' && access(s) && counterValid() && request.resource.data.last == 1; allow update: if s != '2636PVC' && access(s) && counterValid() && request.resource.data.last == resource.data.last + 1; }
   }
   match /store/{id} { allow read: if access('2636PVC'); allow create, update: if manage('2636PVC') && configValid(); }
   match /orders/{id} { allow read: if access('2636PVC'); allow create: if createOrder('2636PVC'); allow update: if updateOrder('2636PVC'); }

@@ -1,16 +1,4 @@
-plugins {
-    id 'com.android.application'
-}
-
-android {
-    namespace 'vn.mixue.order'
-    compileSdk 35
-
-    defaultConfig {
-        applicationId 'vn.mixue.order'
-        minSdk 23
-        targetSdk 35
-        versionCode 70
-        versionName '7.0'
-    }
+plugins { id 'com.android.application' }
+android { namespace 'vn.mixue.order'; compileSdk 35
+ defaultConfig { applicationId 'vn.mixue.order'; minSdk 23; targetSdk 35; versionCode 71; versionName '7.1' }
 }
