@@ -1,17 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
-  function signed() { return request.auth != null; }
-  function role() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role; }
-  function staff() { return signed() && role() in ['manager','staff']; }
-  function manager() { return signed() && role() == 'manager'; }
-  match /users/{uid} { allow get: if signed() && request.auth.uid == uid; allow list, write: if false; }
-  match /store/{id} { allow read: if staff(); allow create, update: if manager(); }
-  match /invoiceCounters/{day} {
-   allow get: if staff();
-   allow create: if staff() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last == 1;
-   allow update: if staff() && request.resource.data.keys().hasOnly(['last']) && request.resource.data.last is int && request.resource.data.last == resource.data.last + 1;
+  function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+  function enabled() { return request.auth != null && profile().active == true; }
+  function admin() { return enabled() && profile().role == 'admin'; }
+  function access(s) { return enabled() && (admin() || (profile().role in ['manager','staff'] && profile().storeId == s)) && get(/databases/$(database)/documents/stores/$(s)).data.active == true; }
+  function manage(s) { return access(s) && (admin() || profile().role == 'manager'); }
+  function configValid() { return request.resource.data.keys().hasOnly(['payload']) && request.resource.data.payload is string; }
+  function counterValid() { return request.resource.data.keys().hasOnly(['last']) && request.resource.data.last is int; }
+  function orderValid() { return request.resource.data.keys().hasOnly(['payload','status','createdBy']) && request.resource.data.payload is string && request.resource.data.status in ['Mới','Đang làm','Hoàn thành','Đã hủy'] && request.resource.data.createdBy is string; }
+  function createOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status in ['Mới','Hoàn thành']; }
+  function updateOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == resource.data.createdBy && (manage(s) || (resource.data.status != 'Đã hủy' && request.resource.data.status in ['Mới','Đang làm','Hoàn thành'])); }
+  match /users/{uid} { allow get: if request.auth != null && (request.auth.uid == uid || admin()); allow list: if admin(); }
+  match /stores/{s} {
+   allow get: if access(s); allow list: if admin();
+   match /store/{id} { allow read: if access(s) && s == '2635NAT'; allow create, update: if s == '2635NAT' && manage(s) && configValid(); }
+   match /orders/{id} { allow read: if s == '2635NAT' && access(s); allow create: if s == '2635NAT' && createOrder(s); allow update: if s == '2635NAT' && updateOrder(s); }
+   match /invoiceCounters/{day} { allow get: if s == '2635NAT' && access(s); allow create: if s == '2635NAT' && access(s) && counterValid() && request.resource.data.last == 1; allow update: if s == '2635NAT' && access(s) && counterValid() && request.resource.data.last == resource.data.last + 1; }
   }
-  match /orders/{id} { allow read: if staff(); allow create: if staff() && request.resource.data.keys().hasOnly(['payload','status','createdBy']) && request.resource.data.payload is string && (manager() || (request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'Mới')); allow update: if manager() || (staff() && request.resource.data.createdBy == resource.data.createdBy && request.resource.data.status in ['Mới','Đang làm','Hoàn thành'] && resource.data.status != 'Đã hủy'); allow delete: if false; }
+  match /store/{id} { allow read: if access('2636PVC'); allow create, update: if manage('2636PVC') && configValid(); }
+  match /orders/{id} { allow read: if access('2636PVC'); allow create: if createOrder('2636PVC'); allow update: if updateOrder('2636PVC'); }
+  match /invoiceCounters/{day} { allow get: if access('2636PVC'); allow create: if access('2636PVC') && counterValid() && request.resource.data.last == 1; allow update: if access('2636PVC') && counterValid() && request.resource.data.last == resource.data.last + 1; }
  }
 }

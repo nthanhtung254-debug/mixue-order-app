@@ -1,0 +1,8 @@
+V6.5 MULTI STORE - BAN THU NGHIEM, CHUA TRIEN KHAI
+1. Sao luu Firestore va Rules hien tai; dong bo het don cho tren V6.4.
+2. Kiem tra 5 users: active=true, role dung, storeId dung (admin khong can storeId). Hai stores active=true. Them address cho NAT neu can.
+3. Thu Rules va app tren Firebase Emulator/du an thu nghiem truoc. Khong publish truc tiep khi dang ban hang. Rules moi chan NAT truy cap duong dan cu, PVC giu nguyen duong dan cu. Khong can di chuyen du lieu PVC.
+4. ZIP chi la ban va 3 file cua V6.4: chep vao du an Android day du, giu nguyen khoa ky. Build APK versionCode 65. Khong go ban cu.
+5. Khi da kiem thu va sao luu, publish Rules va cap nhat tat ca may. NAT quan ly nhap menu va tai khoan ngan hang rieng; khong co tai khoan mac dinh. Admin chon CH luc dang nhap, doi CH bang dang nhap lai; chua co bao cao tong hop hai CH.
+6. Test tung tai khoan, thu doc cheo CH (phai bi tu choi), tao don tien mat/QR, so hoa don, in, dong bo, bao cao. Kiem tra du lieu PVC cu van con. Khong dung khoi phuc lich su don tu JSON; chi khoi phuc cau hinh cung CH.
+Gioi han: chua chay Firebase Emulator, chua build APK, chua test may in. Rules giu mo hinh payload JSON cu, khong xac thuc duoc noi dung doanh thu trong payload. Khong coi la ban production da kiem dinh.

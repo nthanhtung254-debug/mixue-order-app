@@ -214,7 +214,7 @@ header{background:linear-gradient(115deg,#a90828,#e60023 65%,#a90828);position:r
 
 <header>
  <h1>MIXUE POS ORDER</h1>
- <p class="winter-label">⛄ WINTER EDITION ❄</p><p>MIXUE QUANG TRUNG</p><p>Địa chỉ CH: 47 Phạm Văn Chiêu</p>
+ <p class="winter-label">⛄ WINTER EDITION ❄</p><p id="storeTitle"></p><p id="storeAddress"></p>
 </header>
 
 <main id="app"></main>
@@ -295,11 +295,11 @@ window.backStep=backStep;
 function save(){
  if(window.cloudSave) cloudSave();
  try{
-  localStorage.setItem('mx_products',JSON.stringify(products));
-  localStorage.setItem('mx_toppings',JSON.stringify(toppings));
-  localStorage.setItem('mx_orders',JSON.stringify(orders));
-  localStorage.setItem('mx_cart',JSON.stringify(cart));
-  localStorage.setItem('mx_qr',JSON.stringify(qrImage));
+  localStorage.setItem(cacheKey('mx_products'),JSON.stringify(products));
+  localStorage.setItem(cacheKey('mx_toppings'),JSON.stringify(toppings));
+  localStorage.setItem(cacheKey('mx_orders'),JSON.stringify(orders));
+  localStorage.setItem(cacheKey('mx_cart'),JSON.stringify(cart));
+  localStorage.setItem(cacheKey('mx_qr'),JSON.stringify(qrImage));
  }catch(e){
   alert('Không thể lưu dữ liệu. Bộ nhớ có thể đã đầy.');
  }
@@ -554,6 +554,7 @@ async function checkout(){
  if(method==='cash'&&cash<total()){
   alert('Tiền khách đưa chưa đủ!');return;
  }
+ if(method==='bank'&&(!bankConfig.bank||!bankConfig.account||!bankConfig.owner)){alert('Chưa cấu hình tài khoản ngân hàng');return;}
  if(method==='bank'&&!confirm('Bạn đã kiểm tra và nhận đủ tiền chuyển khoản?'))return;
  let o={
  id:uid(),
@@ -574,7 +575,7 @@ async function checkout(){
  finally{checkoutBusy=false;}
  orders=orders.filter(x=>x.id!==o.id);orders.unshift(o);
  baseline.set(o.id,JSON.stringify(o));
- try{localStorage.setItem('mx_orders',JSON.stringify(orders));}catch(e){console.warn(e);}
+ try{localStorage.setItem(cacheKey('mx_orders'),JSON.stringify(orders));}catch(e){console.warn(e);}
 
  cart=[];discount=0;cash=0;
  customer='';phone='';orderNote='';
@@ -823,7 +824,7 @@ function exportCSV(day){
 function backup(){
  if(!isAdmin())return;
  download('MIXUE-backup.json',JSON.stringify({
- products,toppings,orders,cart,qrImage,bankConfig
+ storeId,products,toppings,orders,cart,qrImage,bankConfig
  },null,2),'application/json');
 }
 function restore(input){
@@ -834,13 +835,14 @@ function restore(input){
  r.onload=()=>{
  try{
  let d=JSON.parse(r.result);
+ if(d.storeId!==storeId)throw Error('Sai cửa hàng');
  if(!Array.isArray(d.products)||
  !Array.isArray(d.toppings)||
  !Array.isArray(d.orders))throw Error();
  if(!confirm('Thay thế dữ liệu hiện tại bằng bản sao lưu?'))return;
  products=d.products;
  toppings=d.toppings;
- orders=[...new Map([...orders,...d.orders].map(o=>[o.id,o])).values()];
+ // Order history is not restored from client backups.
  if(d.bankConfig)Object.assign(bankConfig,d.bankConfig);
  cart=Array.isArray(d.cart)?d.cart:[];
  qrImage=typeof d.qrImage==='string'&&d.qrImage.startsWith('data:image/')?d.qrImage:'';
@@ -871,9 +873,9 @@ function printerPanel(){return `<div class="card"><h3>🖨 Cài đặt máy in</
 function disconnectPrinter(){if(window.NativePrinter){NativePrinter.disconnectBluetooth();if(page==='settings')settings();return;}if(device?.gatt?.connected)device.gatt.disconnect();device=null;channel=null;if(page==='settings')settings();}
 async function connectPrinter(){if(window.NativePrinter){printerConfig.mode="bluetooth";savePrinter();NativePrinter.chooseBluetooth();return;}if(!navigator.bluetooth||!window.isSecureContext){alert('Bluetooth web không khả dụng. Dùng Chrome Android trên HTTPS hoặc in hệ thống.');return;}if(printing)return;const profiles=[['18f0','2af1'],['ff00','ff02'],['ffe0','ffe1']].map(p=>p.map(x=>'0000'+x+'-0000-1000-8000-00805f9b34fb'));try{disconnectPrinter();device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:profiles.map(p=>p[0])});const server=await device.gatt.connect();for(const [svc,ch] of profiles){try{const c=await (await server.getPrimaryService(svc)).getCharacteristic(ch);if(c.properties.write||c.properties.writeWithoutResponse){channel=c;break;}}catch(e){}}if(!channel)throw Error('Không tìm thấy cổng in BLE tương thích');const current=device;device.addEventListener('gattserverdisconnected',()=>{if(device===current){channel=null;if($('printerStatus'))$('printerStatus').textContent='Máy in mất kết nối';}});printerConfig.mode='bluetooth';savePrinter();if(page==='settings')settings();}catch(e){disconnectPrinter();alert('Không kết nối được: '+e.message);}}
 function ascii(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7e\n]/g,'');}
-function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE','QUANG TRUNG','Dia chi CH: 47 Pham Van Chieu','HOA DON BAN HANG','So hoa don: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(drinkLabel(i)?[drinkLabel(i)]:[]),...(i.toppings||[]).map(t=>'+ '+topLabel(t)),...(i.toppingDiscount?['Giam topping: '+money(i.toppingDiscount*i.qty)]:[]),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
+function receipt(o){const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return ['MIXUE',storeName,storeAddress,'HOA DON BAN HANG','So hoa don: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),line,...o.items.flatMap(i=>[i.qty+' x '+i.name,...(drinkLabel(i)?[drinkLabel(i)]:[]),...(i.toppings||[]).map(t=>'+ '+topLabel(t)),...(i.toppingDiscount?['Giam topping: '+money(i.toppingDiscount*i.qty)]:[]),i.note||'',money(i.price*i.qty)]),line,'Tam tinh: '+money(o.subtotal),'Giam gia: '+money(o.discount),'TONG: '+money(o.total),'Thanh toan: '+(o.method==='cash'?'Tien mat':'Chuyen khoan'),...(o.method==='cash'?['Tien khach: '+money(o.cash),'Tien thua: '+money(o.change)]:[]),line,'CAM ON QUY KHACH!','','',''].map(ascii).join('\n');}
 async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receipt(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,3],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
-function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">QUANG TRUNG<br>Địa chỉ CH: 47 Phạm Văn Chiêu<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Số hóa đơn: ${esc(o.number || o.id)}<br>${esc(new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${drinkLabel(i)?esc(drinkLabel(i))+'<br>':''}${(i.toppings||[]).map(t=>'+ '+esc(topLabel(t))).join('<br>')}<br>${i.toppingDiscount?'Giảm topping: '+money(i.toppingDiscount*i.qty)+'<br>':''}${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
+function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';area.innerHTML=`<h2>MIXUE</h2><p style="text-align:center">${esc(storeName)}<br>${esc(storeAddress)}<br>HÓA ĐƠN BÁN HÀNG</p><hr><p>Số hóa đơn: ${esc(o.number || o.id)}<br>${esc(new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))}</p><hr>${o.items.map(i=>`<p><b>${i.qty} × ${esc(i.name)}</b><br>${drinkLabel(i)?esc(drinkLabel(i))+'<br>':''}${(i.toppings||[]).map(t=>'+ '+esc(topLabel(t))).join('<br>')}<br>${i.toppingDiscount?'Giảm topping: '+money(i.toppingDiscount*i.qty)+'<br>':''}${esc(i.note||'')}<br>${money(i.price*i.qty)}</p>`).join('')}<hr><p>Tạm tính: ${money(o.subtotal)}</p><p>Giảm giá: ${money(o.discount)}</p><h3>TỔNG: ${money(o.total)}</h3><p>${o.method==='cash'?'Tiền mặt':'Chuyển khoản'}</p>${o.method==='cash'?`<p>Tiền khách: ${money(o.cash)}</p><p>Tiền thừa: ${money(o.change)}</p>`:''}<hr><p style="text-align:center">CẢM ƠN QUÝ KHÁCH!</p>`;if(window.NativePrinter)NativePrinter.systemPrint();else window.print();}
 async function sendReceipt(o){if(printing){alert('Máy in đang xử lý.');return;}printing=true;try{if(printerConfig.mode==='bluetooth'){try{await bluetoothPrint(o);}catch(e){if(confirm('Không xác nhận được bill Bluetooth: '+e.message+'. Kiểm tra bill đã in để tránh trùng. Mở hộp thoại in dự phòng?'))systemPrint(o);}}else if(printerConfig.mode==='wifi'){try{await nativeSend(receipt(o),false);}catch(e){alert('Loi in WiFi: '+e.message+'. Kiem tra bill truoc khi in lai.');}}else systemPrint(o);}finally{printing=false;}}
 const nativePending={};let nativeSeq=0;
 window.nativeResult=(id,error)=>{const p=nativePending[id];if(!p)return;delete nativePending[id];clearTimeout(p.timer);error?p.reject(Error(error)):p.resolve();};
@@ -883,8 +885,8 @@ function testPrinter(){sendReceipt({number:'TEST',date:new Date().toISOString(),
 
 const bankConfig=Object.assign({bank:'MB',account:'VQRQAJQJL7585',owner:'HỘ KINH DOANH MIXUE QUANG TRUNG'},load('mx_bank_v4',{}));
 let qrTimer;
-function qrUrl(){return 'https://img.vietqr.io/image/'+encodeURIComponent(bankConfig.bank)+'-'+encodeURIComponent(bankConfig.account)+'-compact2.png?amount='+Math.round(total())+'&addInfo='+encodeURIComponent('MIXUE QUANG TRUNG')+'&accountName='+encodeURIComponent(bankConfig.owner);}
-function saveBank(){if(!isAdmin())return;const bank=$('bankCode').value.trim().toUpperCase(),account=$('bankAccount').value.trim().toUpperCase(),owner=$('bankOwner').value.trim();if(!/^[A-Z0-9]{2,15}$/.test(bank)||!/^[A-Z0-9]{4,30}$/.test(account)||!owner){alert('Kiểm tra thông tin tài khoản');return;}Object.assign(bankConfig,{bank,account,owner});localStorage.setItem('mx_bank_v4',JSON.stringify(bankConfig));save();alert('Đã lưu tài khoản');settings();}
+function qrUrl(){if(!bankConfig.bank||!bankConfig.account||!bankConfig.owner)return '';return 'https://img.vietqr.io/image/'+encodeURIComponent(bankConfig.bank)+'-'+encodeURIComponent(bankConfig.account)+'-compact2.png?amount='+Math.round(total())+'&addInfo='+encodeURIComponent(storeId)+'&accountName='+encodeURIComponent(bankConfig.owner);}
+function saveBank(){if(!isAdmin())return;const bank=$('bankCode').value.trim().toUpperCase(),account=$('bankAccount').value.trim().toUpperCase(),owner=$('bankOwner').value.trim();if(!/^[A-Z0-9]{2,15}$/.test(bank)||!/^[A-Z0-9]{4,30}$/.test(account)||!owner){alert('Kiểm tra thông tin tài khoản');return;}Object.assign(bankConfig,{bank,account,owner});localStorage.setItem(cacheKey('mx_bank_v4'),JSON.stringify(bankConfig));save();alert('Đã lưu tài khoản');settings();}
 window.bluetoothStatus=()=>{if(page==='settings')settings();};
 </script>
 <script src="cloud.js"></script>
