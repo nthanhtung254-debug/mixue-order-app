@@ -83,4 +83,6 @@ async function adminLockStore(i){const s=adminStores[i];if(adminWorking||!s||s.d
 function adminInvoice(o){return `<details class="admin-invoice"><summary><b>#${esc(o.number||o.id)}</b><b>${money(o.total)}</b><small>${esc(o.status)}</small></summary><div class="admin-meta">${esc(new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}))} · ${esc(o.method==='cash'?'Tiền mặt':o.method==='transfer'?'Chuyển khoản':o.method||'Chưa rõ')}</div>${(Array.isArray(o.items)?o.items:[]).map(i=>`<div class="admin-invoice-item"><b>${esc(i.name)} × ${esc(i.qty)}</b><small>${esc(drinkLabel(i))}</small>${(i.toppings||[]).map(t=>`<small>+ ${esc(topLabel(t))}</small>`).join('')}${i.note?`<small>Ghi chú: ${esc(i.note)}</small>`:''}</div>`).join('')||'<p>Không có dữ liệu món</p>'}<div class="admin-invoice-total">Tổng thanh toán: ${money(o.total)}</div></details>`;}
 
 async function adminDeleteUser(b){if(adminWorking||!confirm("Xóa tài khoản này? Lịch sử đơn hàng vẫn được giữ."))return;adminWorking=true;try{await adminCall({action:"deleteUser",uid:b.dataset.uid});await adminUsers();}catch(e){alert(e.message);}finally{adminWorking=false;}}
+
+// Initialize only after all lexical declarations are ready.
 loginScreen();
