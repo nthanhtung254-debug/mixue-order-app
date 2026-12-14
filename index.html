@@ -240,6 +240,30 @@ nav,.pay-fixed{background:#f9fdff;border-top:1px solid #c8e0ee}.chip:not(.active
 }
 
 .sheet.product-sheet{display:flex;flex-direction:column;max-height:100%;overflow:hidden;padding:0;margin:0;min-height:0}.product-scroll{overflow-y:auto;min-height:0;flex:1 1 auto;padding:14px 16px;overscroll-behavior:contain}.product-footer{flex:0 0 auto;background:white;border-top:1px solid #d7e7f1;padding:8px 16px 10px;box-shadow:0 -4px 12px #0001}.product-footer h3,.product-footer p{font-size:13px;margin:3px 0}.product-footer textarea{height:38px;min-height:38px;padding:6px 8px;margin:3px 0;resize:none;font-size:14px}.product-footer .row{margin:3px 0;font-size:14px}.product-footer .btn{padding:10px;font-size:15px;margin:4px 0 0}.product-footer .qty button{width:30px;height:30px;padding:0}.admin-entry{border:1px solid #d7e7f1;border-radius:12px;padding:12px;margin:10px 0;background:#fff}.admin-entry strong{display:block;font-size:15px;overflow-wrap:anywhere}.admin-meta{font-size:12px;color:#536779;margin:5px 0 9px}.admin-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.admin-actions.two{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-actions button{width:100%;min-width:0;margin:0;padding:9px 2px;border:1px solid #e2e8ef;border-radius:8px;background:#f2f7fb;color:#243e53;font-size:12px;white-space:normal}.admin-actions button.danger{color:#b91c32;background:#fff0f1}.admin-invoice{border:1px solid #e0e9ef;border-radius:9px;margin:6px 0;padding:8px;font-size:13px}.admin-invoice summary{cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}.admin-invoice summary:before{content:'▸';color:#a91c32}.admin-invoice[open] summary:before{content:'▾'}.admin-invoice-item{border-top:1px solid #e4edf2;padding:8px 0;overflow-wrap:anywhere}.admin-invoice-item small{display:block;color:#536779}.admin-invoice-total{border-top:1px solid #ddd;padding-top:8px;font-weight:bold}
+
+.admin-pane[hidden]{display:none!important}.admin-pane{padding-bottom:82px}.admin-nav{position:fixed;bottom:0;left:0;right:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid #d7e7f1;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -3px 14px #0001}.admin-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:4px 0;margin:0;font-size:12px;color:#52616b;background:transparent;border:0}.admin-nav button span{font-size:21px;line-height:1;color:#b91c2b}.admin-nav button.selected{background:#fff0f2;color:#b91c2b;font-weight:700;border-radius:10px}.admin-actions.three{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-actions.three button{font-size:12px;overflow-wrap:anywhere}
+
+/* Stable category sizes and compact POS navigation */
+@media screen {
+ .sale-layout .categories>.chip{width:100%;height:52px;min-height:52px;max-height:52px;padding:4px 2px;font-size:11px;line-height:1.2;font-weight:500;white-space:normal;overflow-wrap:normal;word-break:normal;display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #d5e7f2;}
+ .sale-layout .categories>.chip.active{font-weight:500;border:1px solid var(--red);}
+ body>nav{padding:2px 2px calc(2px + env(safe-area-inset-bottom,0px));}
+ body>nav button{flex:1 1 0;min-width:0;min-height:44px;padding:2px 0;font-size:10px;line-height:12px;white-space:nowrap;font-weight:500;}
+ body>nav button.active{font-weight:500;}
+ body>nav span{font-size:17px;line-height:19px;margin-bottom:1px;}
+ .cartbar{bottom:calc(50px + env(safe-area-inset-bottom,0px));}
+}
+
+.product-footer{padding:4px 12px 6px!important}.product-footer #topSaving{font-size:12px!important;line-height:1.2;margin:2px 0!important}.product-footer .compact-note{display:flex;align-items:center;gap:8px;margin:2px 0}.product-footer .compact-note label{font-size:12px;white-space:nowrap}.product-footer #itemNote{flex:1;min-width:0;width:0;height:36px;box-sizing:border-box;padding:4px 8px;margin:0;font-size:14px;border-radius:8px}.product-footer .row{margin:2px 0!important}.product-footer .btn{margin-top:3px!important}
+
+.product-footer{padding:2px 8px 3px!important;box-shadow:0 -2px 6px #0001}
+.product-footer #topSaving{font-size:11px!important;line-height:1.15;margin:0!important}
+.product-footer .compact-note{gap:5px;margin:1px 0}
+.product-footer .compact-note label{font-size:11px}
+.product-footer #itemNote{height:28px;min-height:28px;padding:2px 6px;font-size:14px;border-radius:6px}
+.product-footer .row{margin:0!important;font-size:12px;min-height:30px}
+.product-footer .qty button{width:30px;height:30px;min-height:0;padding:0;font-size:16px}
+.product-footer .btn{margin:1px 0 0!important;padding:5px 8px!important;min-height:38px;font-size:14px;line-height:1.2;border-radius:8px}
 </style>
 </head>
 <body>
@@ -471,8 +495,7 @@ function openProduct(id){
  ${activeTops.map((t,i)=>`
  <div class="top-row"><div><b>${esc(t.name)}</b><div class="price">+${money(t.price)}</div></div>
  <div class="top-qty"><button type="button" onclick="stepTop(${i},-1)">−</button><input id="topQty${i}" aria-label="Số lượng topping" type="number" inputmode="numeric" min="0" max="99" step="1" value="0" oninput="setTop(${i},this.value)" onblur="this.value=selectedTops[${i}]"><button type="button" onclick="stepTop(${i},1)">+</button></div></div>`).join('')}
- <p class="muted">2 topping 3K chỉ còn 5K (mỗi ly)</p></div><div class="product-footer"><p id="topSaving" class="price"></p><h3>Ghi chú món</h3>
- <textarea id="itemNote" placeholder="Ít đá, ít đường..."></textarea>
+ <p class="muted">2 topping 3K chỉ còn 5K (mỗi ly)</p></div><div class="product-footer"><p id="topSaving" class="price"></p><div class="compact-note"><label for="itemNote">Ghi chú</label><input type="text" id="itemNote" placeholder="Ít đá, ít đường..."></div>
  <div class="row">
  <b>Số lượng</b>
  <div class="qty">
