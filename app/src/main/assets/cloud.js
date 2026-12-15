@@ -34,6 +34,16 @@ async function login(){if(loggingIn)return;loggingIn=true;const btn=$('loginButt
 function logout(){if(Object.keys(pending).length||busy||checkoutBusy||printing){alert('Đợi đồng bộ hoàn tất trước khi đăng xuất');return;}clearInterval(timer);clearTimeout(syncSoon);cloudUser=null;role='';ordersReady=false;pageHistory=[];cloudReady=false;window.cloudReady=false;resetStore();storeId=storeName=storeAddress='';document.getElementById('storeTitle').textContent='';document.getElementById('storeAddress').textContent='';loginScreen();}
 if(!localStorage.getItem('mx_v5_migration')){localStorage.setItem('mx_v5_migration',JSON.stringify({products,toppings,orders,cart,qrImage,bankConfig}));}
 
+// Prefetch only a counter snapshot; never reserve or consume a number here.
+let checkoutCounter=null;
+function warmCheckoutCounter(){
+ if(!cloudUser||!cloudReady||!storeId||checkoutBusy)return;
+ const path=scoped('invoiceCounters/'+vnDay()), key=cloudUser.uid+'|'+path;
+ if(checkoutCounter?.key===key && Date.now()-checkoutCounter.at<10000)return;
+ const entry={key,at:Date.now()};checkoutCounter=entry;
+ entry.promise=db(path).catch(e=>{if(/not found|NOT_FOUND|No document/i.test(e.message))return null;throw e;});
+ entry.promise.catch(()=>{if(checkoutCounter===entry)checkoutCounter=null;});
+}
 // Allocate the daily number and create the order in one atomic Firestore commit.
 async function issueNumber(o){
  if(Date.now()<retryAfter)throw Error('Cloud đang tạm nghỉ do lỗi đồng bộ; vui lòng thử lại sau');
@@ -42,7 +52,7 @@ async function issueNumber(o){
  const name=root.split('https://firestore.googleapis.com/v1/')[1];
  for(let attempt=0;attempt<8;attempt++){
   let counter=null;
-  try{counter=await db(path);}catch(e){if(!/not found|NOT_FOUND|No document/i.test(e.message))throw e;}
+  try{const cached=checkoutCounter;if(attempt===0&&cached?.key===cloudUser.uid+'|'+path&&Date.now()-cached.at<10000){checkoutCounter=null;try{counter=await cached.promise;}catch(e){counter=await db(path);}}else counter=await db(path);}catch(e){if(!/not found|NOT_FOUND|No document/i.test(e.message))throw e;}
   const n=Number(counter?.fields?.last?.integerValue||0)+1;
   o.number=String(n).padStart(3,'0');
   try{

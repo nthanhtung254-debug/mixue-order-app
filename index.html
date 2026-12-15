@@ -348,7 +348,7 @@ window.addEventListener('focus',checkOrderMidnight);
 let period='day';
 let statsDate=new Date().toLocaleDateString('sv-SE'), statsEnd=statsDate;
 let pageHistory=[];
-function backStep(){if(page==='admin')return true;if(!document.activeElement)return false;if(!$('modal').classList.contains('hidden')){closeModal();return true;}if(pageHistory.length){page=pageHistory.pop();render();window.scrollTo(0,0);return true;}if(page!=='sale'){page='sale';render();return true;}return false;}
+function backStep(){if(checkoutBusy)return true;if(page==='admin')return true;if(!document.activeElement)return false;if(!$('modal').classList.contains('hidden')){closeModal();return true;}if(pageHistory.length){page=pageHistory.pop();render();window.scrollTo(0,0);return true;}if(page!=='sale'){page='sale';render();return true;}return false;}
 window.backStep=backStep;
 
 function save(){
@@ -378,6 +378,7 @@ function total(){
  return Math.max(0,subtotal()-Math.max(0,discount));
 }
 function go(p){
+ if(checkoutBusy)return;
  if(page!==p){pageHistory.push(page);if(pageHistory.length>50)pageHistory.shift();}
  if(p==='orders'&&page!==p){orderDate=vnDay();followOrderToday=true;}
  page=p;
@@ -546,6 +547,7 @@ function addCart(){
 }
 
 function cartPage(){
+ if(cart.length)warmCheckoutCounter();
  document.documentElement.style.setProperty("--nav-height",document.querySelector("nav").getBoundingClientRect().height+"px");
  $('app').innerHTML=`
  <h2>Giỏ hàng</h2>
@@ -606,7 +608,7 @@ function cartPage(){
  `}
  </div>
  <div class="pay-fixed"><button class="btn full" ${!cart.length?'disabled':''}
- onclick="checkout()">Xác nhận thanh toán</button></div>`;
+ onclick="checkout()">${method==='bank'?'Xác nhận đã nhận tiền':'Xác nhận thanh toán'}</button></div>`;
 }
 
 function updateTotal(){
@@ -633,7 +635,7 @@ async function checkout(){
   alert('Tiền khách đưa chưa đủ!');return;
  }
  if(method==='bank'&&(!bankConfig.bank||!bankConfig.account||!bankConfig.owner)){alert('Chưa cấu hình tài khoản ngân hàng');return;}
- if(method==='bank'&&!confirm('Bạn đã kiểm tra và nhận đủ tiền chuyển khoản?'))return;
+
  let o={
  id:uid(),
  number:"",
@@ -648,18 +650,21 @@ async function checkout(){
  customer:'Khách lẻ',phone:'',note:'',status:'Hoàn thành'
  };
  checkoutBusy=true;
+ const payButton=document.querySelector('.pay-fixed button');
+ if(payButton){payButton.disabled=true;payButton.setAttribute('aria-busy','true');}
  try{await issueNumber(o);}
  catch(e){alert('Chưa xác nhận được đơn hàng: '+e.message+' — kiểm tra lịch sử trước khi thử lại.');return;}
- finally{checkoutBusy=false;}
+ finally{checkoutBusy=false;if(payButton){payButton.disabled=false;payButton.removeAttribute('aria-busy');}}
  orders=orders.filter(x=>x.id!==o.id);orders.unshift(o);
  baseline.set(o.id,JSON.stringify(o));
  try{localStorage.setItem(cacheKey('mx_orders'),JSON.stringify(orders));}catch(e){console.warn(e);}
 
+ if(printerConfig.auto) void sendReceipt(o);
  cart=[];discount=0;cash=0;
  customer='';phone='';orderNote='';
  save();
  go('orders');
- if(printerConfig.auto) sendReceipt(o); else alert('Tạo đơn hàng thành công!');
+ if(!printerConfig.auto) alert('Tạo đơn hàng thành công!');
 }
 
 function orderPage(){
