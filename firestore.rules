@@ -13,6 +13,9 @@ service cloud.firestore {
   function updateOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == resource.data.createdBy && (manage(s) || (resource.data.status != 'Đã hủy' && request.resource.data.status in ['Mới','Đang làm','Hoàn thành'])); }
   match /users/{uid} { allow get: if request.auth != null && (request.auth.uid == uid || admin()); allow list: if admin(); }
   match /stores/{s} {
+   match /promotions/{id} { allow read: if access(s); allow create, update: if access(s) && admin() && configValid(); }
+   match /appOrders/{id} { allow read: if access(s); allow create: if access(s) && configValid(); }
+
    allow get: if admin() || access(s); allow list: if admin();
    match /store/{id} { allow read: if access(s) && s != '2636PVC'; allow create, update: if s != '2636PVC' && manage(s) && configValid(); }
    match /orders/{id} { allow read: if s != '2636PVC' && access(s); allow create: if s != '2636PVC' && createOrder(s); allow update: if s != '2636PVC' && updateOrder(s); }
