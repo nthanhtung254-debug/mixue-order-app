@@ -756,7 +756,7 @@ function statsPage(){
  </div>`;
 }
 
-function updatePanel(){return window.NativePrinter ? `<div class="card"><b>MIXUE POS ORDER V9.1</b><button class="light full" onclick="NativePrinter.checkUpdate()">Kiểm tra cập nhật</button></div>` : "";}
+function updatePanel(){return window.NativePrinter ? `<div class="card"><b>MIXUE POS ORDER V9.2</b><button class="light full" onclick="NativePrinter.checkUpdate()">Kiểm tra cập nhật</button></div>` : "";}
 function settings(){
  if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel()+updatePanel();return;}
  $('app').innerHTML=`
