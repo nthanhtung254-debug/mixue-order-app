@@ -752,11 +752,13 @@ function statsPage(){
  </div>`;
 }
 
+function updatePanel(){return window.NativePrinter ? `<div class="card"><b>MIXUE POS ORDER V8.7</b><button class="light full" onclick="NativePrinter.checkUpdate()">Kiểm tra cập nhật</button></div>` : "";}
 function settings(){
- if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel();return;}
+ if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel()+updatePanel();return;}
  $('app').innerHTML=`
  <h2>Quản lý cửa hàng</h2><div class="card"><button class="light full" onclick="go('stats')">Thống kê sản phẩm & topping</button><button class="light full" onclick="winterToggle()">Bật / tắt tuyết rơi</button></div>
  ${printerPanel()}
+ ${updatePanel()}
  <div class="card">
  <div class="row"><h3>Sản phẩm</h3>
  <button class="btn" onclick="editProduct()">＋ Thêm</button></div>
