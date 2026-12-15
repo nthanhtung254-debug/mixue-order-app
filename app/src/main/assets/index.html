@@ -266,7 +266,9 @@ nav,.pay-fixed{background:#f9fdff;border-top:1px solid #c8e0ee}.chip:not(.active
 .product-footer .btn{margin:1px 0 0!important;padding:5px 8px!important;min-height:38px;font-size:14px;line-height:1.2;border-radius:8px}
 
 .login-card h2,.login-card .login-season{text-align:center}.login-card h2{margin:8px 0 4px}.login-card .login-season{margin:0 0 14px}.login-card #loginError:empty{display:none}.login-card #loginButton{position:relative;overflow:hidden;min-height:44px}.login-card #loginButton.login-loading{min-height:70px;padding:5px 8px 35px;opacity:1}.login-loading-label{position:relative;z-index:1}.login-runner{position:absolute;left:0;bottom:2px;width:58px;height:33px;pointer-events:none;animation:deerTravel 2.2s linear infinite}.login-runner svg{display:block;animation:deerBounce .28s ease-in-out infinite alternate}.deer-leg{transform-box:fill-box;transform-origin:top center;animation:deerStride .28s ease-in-out infinite alternate}.deer-leg.b{animation-direction:alternate-reverse}@keyframes deerTravel{from{left:-58px}to{left:100%}}@keyframes deerBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}@keyframes deerStride{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}@media(prefers-reduced-motion:reduce){.login-runner{animation:none;left:8px}.login-runner svg,.deer-leg{animation:none}}
-body.mx-login{padding-bottom:0}body.mx-login header{display:none}body.mx-login #app{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:16px}body.mx-login .login-card{width:100%;max-width:420px;box-sizing:border-box;margin:0}.login-card #loginButton.login-loading{height:60px;min-height:60px;padding:0;opacity:1}.mx-scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#b80c32,#e6415b)}.mx-fill{position:absolute;inset:0 auto 0 0;width:0;background:#ffffff25;transition:width .12s linear}.mx-ground{position:absolute;bottom:-9px;left:-5%;width:110%;height:20px;border-radius:50% 60% 0 0;background:#f5fbff}.mx-trees{position:absolute;bottom:5px;left:8%;right:5%;font-size:20px;letter-spacing:12px;opacity:.7}.mx-flake{position:absolute;top:0;color:white;font-size:10px;animation:mxSnow 2s linear infinite}.mx-walker{position:absolute;bottom:5px;left:0;width:48px;height:48px;transition:left .12s linear}.mx-bird{transform-origin:50% 80%;animation:mxHop .17s ease-in-out infinite alternate}.mx-foot{animation:mxStep .17s infinite alternate}.mx-alt{animation-direction:alternate-reverse}@keyframes mxSnow{from{transform:translateY(-12px);opacity:0}25%{opacity:1}to{transform:translate(8px,65px);opacity:.2}}@keyframes mxHop{from{transform:rotate(-5deg)}to{transform:translateY(-3px) rotate(5deg)}}@keyframes mxStep{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@media(prefers-reduced-motion:reduce){.mx-flake,.mx-bird,.mx-foot{animation:none}.mx-walker,.mx-fill{transition:none}}</style>
+body.mx-login{padding-bottom:0}body.mx-login header{display:none}body.mx-login #app{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:16px}body.mx-login .login-card{width:100%;max-width:420px;box-sizing:border-box;margin:0}.login-card #loginButton.login-loading{height:60px;min-height:60px;padding:0;opacity:1}.mx-scene{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#b80c32,#e6415b)}.mx-fill{position:absolute;inset:0 auto 0 0;width:0;background:#ffffff25;transition:width .12s linear}.mx-ground{position:absolute;bottom:-9px;left:-5%;width:110%;height:20px;border-radius:50% 60% 0 0;background:#f5fbff}.mx-trees{position:absolute;bottom:5px;left:8%;right:5%;font-size:20px;letter-spacing:12px;opacity:.7}.mx-flake{position:absolute;top:0;color:white;font-size:10px;animation:mxSnow 2s linear infinite}.mx-walker{position:absolute;bottom:5px;left:0;width:48px;height:48px;transition:left .12s linear}.mx-bird{transform-origin:50% 80%;animation:mxHop .17s ease-in-out infinite alternate}.mx-foot{animation:mxStep .17s infinite alternate}.mx-alt{animation-direction:alternate-reverse}@keyframes mxSnow{from{transform:translateY(-12px);opacity:0}25%{opacity:1}to{transform:translate(8px,65px);opacity:.2}}@keyframes mxHop{from{transform:rotate(-5deg)}to{transform:translateY(-3px) rotate(5deg)}}@keyframes mxStep{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@media(prefers-reduced-motion:reduce){.mx-flake,.mx-bird,.mx-foot{animation:none}.mx-walker,.mx-fill{transition:none}}
+body > header{display:none!important;}
+</style>
 </head>
 <body>
 <div class="winter-flakes" aria-hidden="true"><i style="left:3%;font-size:12px;animation-duration:13s;animation-delay:-0s">❄</i><i style="left:13%;font-size:16px;animation-duration:16s;animation-delay:-3s">❄</i><i style="left:25%;font-size:20px;animation-duration:19s;animation-delay:-6s">❄</i><i style="left:38%;font-size:12px;animation-duration:22s;animation-delay:-9s">❄</i><i style="left:51%;font-size:16px;animation-duration:25s;animation-delay:-12s">❄</i><i style="left:64%;font-size:20px;animation-duration:13s;animation-delay:-15s">❄</i><i style="left:77%;font-size:12px;animation-duration:16s;animation-delay:-18s">❄</i><i style="left:89%;font-size:16px;animation-duration:19s;animation-delay:-21s">❄</i><i style="left:97%;font-size:20px;animation-duration:22s;animation-delay:-24s">❄</i></div>
@@ -752,7 +754,7 @@ function statsPage(){
  </div>`;
 }
 
-function updatePanel(){return window.NativePrinter ? `<div class="card"><b>MIXUE POS ORDER V8.7</b><button class="light full" onclick="NativePrinter.checkUpdate()">Kiểm tra cập nhật</button></div>` : "";}
+function updatePanel(){return window.NativePrinter ? `<div class="card"><b>MIXUE POS ORDER V8.8</b><button class="light full" onclick="NativePrinter.checkUpdate()">Kiểm tra cập nhật</button></div>` : "";}
 function settings(){
  if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel()+updatePanel();return;}
  $('app').innerHTML=`
@@ -797,6 +799,9 @@ function productPhoto(p){return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test
 function previewPhoto(){const e=$('photoPreview');if(e)e.innerHTML=productPhoto({image:draftPhoto});}
 function clearPhoto(){photoGeneration++;photoBusy=false;draftPhoto='';previewPhoto();}
 async function pickPhoto(input){const f=input.files[0];if(!f)return;const gen=++photoGeneration;photoBusy=true;const url=URL.createObjectURL(f);try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');const scale=Math.min(1,320/Math.max(img.width,img.height));c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',0.65);if(data.length>24000)data=c.toDataURL('image/jpeg',0.35);if(data.length>24000)throw Error('Ảnh quá lớn, hãy chọn ảnh khác');if(gen===photoGeneration&&$('photoPreview')){draftPhoto=data;previewPhoto();}}catch(e){if(gen===photoGeneration)alert('Không đọc được ảnh: '+e.message);}finally{URL.revokeObjectURL(url);if(gen===photoGeneration)photoBusy=false;}}
+function productCategories(current=''){
+ return [...new Set([...products.map(p=>p.cat),current].map(c=>String(c||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+}
 function editProduct(id){
  if(!isAdmin())return;
  let p=products.find(p=>p.id===id)||{};
@@ -805,7 +810,12 @@ function editProduct(id){
  <h2>${id?'Sửa':'Thêm'} sản phẩm</h2>
  <input id="pName" placeholder="Tên sản phẩm" value="${esc(p.name)}">
  <input id="pPrice" type="number" min="0" placeholder="Giá bán" value="${p.price??''}">
- <input id="pCat" placeholder="Danh mục" value="${esc(p.cat)}">
+ <label for="pCat">Danh mục</label>
+ <select id="pCat" onchange="$('pCatNew').hidden=this.value!=='new'">
+ <option value="" ${!p.cat?'selected':''} disabled>Chọn danh mục</option>
+ ${productCategories(p.cat).map(c=>`<option value="cat:${esc(c)}" ${c===p.cat?'selected':''}>${esc(c)}</option>`).join('')}
+ <option value="new">+ Tạo danh mục mới</option></select>
+ <input id="pCatNew" placeholder="Tên danh mục mới" hidden>
  <input id="pIcon" placeholder="Biểu tượng" value="${esc(p.icon||'🧋')}">
  <p>Hình ảnh thực tế</p><div id="photoPreview">${productPhoto(p)}</div>
  <input type="file" accept="image/*" onchange="pickPhoto(this)">
@@ -820,8 +830,12 @@ function saveProduct(id){
  if(!name||!$('pPrice').value||!Number.isFinite(price)||price<0){
  alert('Vui lòng nhập tên và giá hợp lệ');return;
  }
+ const choice=$('pCat').value;
+ let cat=choice==='new'?$('pCatNew').value.trim():choice.startsWith('cat:')?choice.slice(4):'';
+ if(!cat){alert('Vui lòng chọn hoặc nhập danh mục');return;}
+ cat=productCategories().find(c=>c.toLocaleLowerCase('vi')===cat.toLocaleLowerCase('vi'))||cat;
  let p={id:id||uid(),name,price,
- cat:$('pCat').value.trim()||'Khác',
+ cat,
  icon:$('pIcon').value||'🧋',image:draftPhoto};
  const next=id?products.map(x=>x.id===id?p:x):[...products,p];
  if(new TextEncoder().encode(JSON.stringify({...config(),products:next})).length>800000){alert('Dung lượng ảnh đồng bộ đã đầy. Hãy xóa bớt ảnh.');return;}
