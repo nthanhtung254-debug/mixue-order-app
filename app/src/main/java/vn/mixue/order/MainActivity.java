@@ -14,7 +14,7 @@ public class MainActivity extends Activity {
  @Override protected void onDestroy(){closeBT();btWorker.shutdownNow();super.onDestroy();}
  class Bridge {
  @JavascriptInterface public void checkUpdate(){runOnUiThread(()->updater.check(true));}
- @JavascriptInterface public String appVersion(){return "8.3";}
+ @JavascriptInterface public String appVersion(){return "8.4";}
  @JavascriptInterface public void exportFile(String name,String data,String type){runOnUiThread(()->{if(exportData!=null)return;exportData=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(type);i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,43);}catch(Exception e){exportData=null;}});}
 
  @JavascriptInterface public void chooseBluetooth(){runOnUiThread(()->choose());}
