@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -5,6 +6,11 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -38,9 +44,25 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --stacktrace
 
+      - name: Prepare APK
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/release/app-release.apk release/MIXUE-POS-ORDER.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MIXUE-POS-ORDER-V72
-          path: app/build/outputs/apk/release/*.apk
+          name: MIXUE-POS-ORDER
+          path: release/MIXUE-POS-ORDER.apk
           if-no-files-found: error
+
+      - name: Publish APK to Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" release/MIXUE-POS-ORDER.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" release/MIXUE-POS-ORDER.apk --title "MIXUE POS ORDER $GITHUB_REF_NAME" --generate-notes
+          fi
