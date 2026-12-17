@@ -295,6 +295,7 @@ body.mx-login #app{grid-template-rows:minmax(0,1fr) auto minmax(0,1.25fr)!import
 #app .xanh-categories{display:flex;flex-direction:column;}
 .xanh-cancel-space{flex:1 0 32px;min-height:32px;}
 #app .xanh-cancel{flex:0 0 auto;width:100%;background:#d71935;color:white;border:0;border-radius:9px;padding:10px 3px;font-size:12px;font-weight:700;line-height:1.35;margin:0 0 10px;}
+.bill-actions{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:10px}.bill-actions button{width:100%;min-width:0;margin:0;min-height:42px;padding:8px 4px;font-size:14px;white-space:normal}
 </style>
 <style>.app-platforms{gap:6px;margin:8px 0 14px}.app-platforms button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;height:76px;min-width:0;padding:5px 2px;box-sizing:border-box}.app-platforms b{font-size:clamp(16px,5vw,24px);line-height:1.1}.app-platforms .app-brand-name{font-size:clamp(9px,2.65vw,13px);line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center;width:100%}</style><style>.promo-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.promo-actions button{margin:0;width:100%}.admin-report-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}.admin-report-head h3{margin:0;font-size:clamp(14px,4vw,19px)}.admin-report-head button{margin:0;white-space:nowrap;font-size:12px;padding:8px}.admin-kpis{grid-auto-rows:1fr;margin-bottom:16px}.admin-kpi{display:flex;flex-direction:column;justify-content:center;min-height:68px}.platform-mark{display:grid;place-items:center;background:white;color:#222;border-radius:10px;width:40px;height:36px;font-weight:900;font-size:19px}.platform-0{color:#ee4d2d}.platform-1{color:#008d42}.platform-2{color:#163c83;background:#ffdc00}.platform-3{color:#008b89}.app-platforms button{height:82px!important}</style><style>.app-platforms button{background:#fff!important;color:#222!important;height:auto!important;min-height:76px;padding:5px!important;border:1px solid #e2e8ef!important}.platform-logo{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:8px}.app-platforms .app-brand-name{font-size:clamp(9px,2.6vw,13px)}.no-snow .mx-flake{display:none}</style><style>
 .product img.menu-photo{display:block;width:100%;height:96px!important;object-fit:cover!important;object-position:center;box-sizing:border-box}
@@ -639,7 +640,6 @@ function cartPage(){
  ${promoResult().discount?`<div class="row"><span>Giảm khuyến mãi</span><b class="price">−${money(promoResult().discount)}</b></div>`:""}${promoResult().notes.map(n=>`<p class="price">${esc(n)}</p>`).join('')}<div class="row"><b>Tổng thanh toán</b>
  <span class="total" id="total">${money(total())}</span></div>
  </div>
- ${returnKpis(returned)}
  <div class="card">
  <h3>Phương thức thanh toán</h3>
  <div class="pay-methods">
@@ -762,8 +762,8 @@ function orderPage(){
  <p>${o.method==='cash'?'💵 Tiền mặt':'🏦 Chuyển khoản'}</p>
  <p>${esc(o.customer)} ${esc(o.phone)}</p>
  ${o.status==='Đã hủy'?'<p class="muted">Đã hủy</p>':''}
- ${o.status==='Hoàn thành'?`<button class="danger full" onclick="returnLocal(${orders.indexOf(o)})">Trả bill</button>`:returnInfo(o)}
- <button class="light full" onclick="printOrder('${o.id}')">🖨 In hóa đơn</button>
+ ${returnInfo(o)}
+ <div class="bill-actions">${o.status==='Hoàn thành'?`<button class="danger" onclick="returnLocal(${orders.indexOf(o)})">↶ Trả bill</button>`:''}<button class="light" onclick="printOrder('${o.id}')">🖨 In lại bill</button>${o.status==='Đã trả'?`<button class="light" onclick="printOrder('${o.id}',true)">In phiếu trả</button>`:''}</div>
  </div>`).join('')||'<div class="empty">Chưa có đơn hàng trong ngày đã chọn</div>'}`;
 }
 function setStatus(id,status){
@@ -773,7 +773,7 @@ function setStatus(id,status){
  save();orderPage();
 }
 
-function printOrder(id){const o=orders.find(x=>x.id===id);if(o)sendReceipt(o);}
+function printOrder(id,slip=false){const o=orders.find(x=>x.id===id);if(o)sendReceipt({...o,returnSlip:slip});}
 
 function salesBreakdown(list){const products=new Map(),tops=new Map();let saving=0;for(const o of list){for(const p of o.items||[]){const q=Number(p.qty)||0;const gross=(p.toppings||[]).reduce((n,t)=>n+Number(t.price||0)*Number(t.qty??1),0);const d=Number(p.toppingDiscount)||0;saving+=d*q;const key=p.productId||p.name;const a=products.get(key)||{name:p.name,qty:0,value:0};a.qty+=q;a.value+=(Number(p.price)-gross+d)*q;products.set(key,a);for(const t of p.toppings||[]){const k=t.id||t.name;const b=tops.get(k)||{name:t.name,qty:0,value:0};b.qty+=Number(t.qty??1)*q;b.value+=Number(t.price||0)*Number(t.qty??1)*q;tops.set(k,b);}}}return {products:[...products.values()].sort((a,b)=>b.qty-a.qty),tops:[...tops.values()].sort((a,b)=>b.qty-a.qty),saving};}
 function promotionReport(rows){const gifts=new Map(),discounted=new Map();let count=0,saving=0,unknown=0;for(const o of rows){if(o.status!=='Hoàn thành')continue;const p=o.promotion;if(!p)continue;const d=Number(p.discount)||0;if(d||(p.gifts||[]).length)count++;saving+=d;if(d&&!Array.isArray(p.discounted))unknown++;for(const [items,map] of [[p.gifts||[],gifts],[p.discounted||[],discounted]])for(const i of items){const a=map.get(i.name)||{name:i.name,qty:0,value:0};a.qty+=Number(i.qty)||0;a.value+=Number(i.value)||0;map.set(i.name,a);}}return {count,saving,unknown,gifts:[...gifts.values()],discounted:[...discounted.values()]};}
