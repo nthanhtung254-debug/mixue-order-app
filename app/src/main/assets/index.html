@@ -792,6 +792,11 @@ let winterBusy=false;
 async function pullWinter(){if(!cloudUser||winterBusy)return;const u=cloudUser.uid;try{const d=await db('systemSettings/winter');if(cloudUser?.uid===u&&!winterBusy)applyWinter(d.fields.off.booleanValue===true);}catch(e){if(/not found|NOT_FOUND|No document/i.test(e.message)&&cloudUser?.uid===u&&!winterBusy)applyWinter(false);}}
 async function winterToggle(){if(role!=='admin'||winterBusy)return;winterBusy=true;const off=!document.body.classList.contains('no-snow');try{await db('systemSettings/winter','PATCH',{fields:{off:{booleanValue:off}}});applyWinter(off);}catch(e){alert(e.message);}finally{winterBusy=false;}}
 if(localStorage.getItem('mx_winter_off')==='1')document.body.classList.add('no-snow');
+function quantityReportHtml(title, rows){
+ const total=rows.reduce((n,x)=>n+x.qty,0);
+ const max=Math.max(1,...rows.map(x=>x.qty));
+ return `<div class="card winter-report"><h3>${esc(title)}</h3><div class="row"><b>Tổng số lượng</b><b class="price">${total}</b></div>${rows.map(x=>`<div style="margin-top:12px"><div class="row"><span>${esc(x.name)}</span><b>${x.qty}</b></div><div style="height:5px;background:#f4e4e7;border-radius:8px;overflow:hidden"><div style="height:100%;background:#d31130;width:${Math.max(0,x.qty/max*100)}%"></div></div></div>`).join('')||'<p class="muted">Chưa có dữ liệu</p>'}</div>`;
+}
 function statsPage(){
  if(!isAdmin()){go("sale");return;}
  let start=new Date(statsDate+'T00:00:00'), end=new Date(start);
@@ -821,16 +826,16 @@ function statsPage(){
  <p>Chuyển khoản: <b>${money(list.filter(o=>o.method==='bank').reduce((s,o)=>s+o.total,0))}</b></p>
  </div>
  ${promotionHtml(reportData.promo)}
+ ${quantityReportHtml("Số lượng sản phẩm bán ra",reportData.products)}
+ ${quantityReportHtml("Số lượng topping bán ra",reportData.tops)}
  `;
 }
 
-function updatePanel(){return (typeof NativePrinter!=="undefined" && typeof NativePrinter.checkUpdate==="function") ? `<div class="card"><b>MIXUE POS ORDER V12.0</b><button class="light full" onclick="NativePrinter.checkUpdate()">Kiểm tra cập nhật</button></div>` : "";}
 function settings(){
- if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel()+updatePanel();return;}
+ if(!isAdmin()){ $("app").innerHTML=printerPanel()+cloudPanel();return;}
  $('app').innerHTML=`
  <h2>Quản lý cửa hàng</h2>${role==='admin'?'<button class="btn full" onclick="go(\'promos\')">Chương trình khuyến mãi</button>':''}
  ${printerPanel()}
- ${updatePanel()}
  <div class="card">
  <div class="row"><h3>Sản phẩm</h3>
  <button class="btn" onclick="editProduct()">＋ Thêm</button></div>

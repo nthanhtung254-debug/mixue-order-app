@@ -15,7 +15,7 @@ public class MainActivity extends Activity {
  byte[] printBytes(String text){return text.startsWith("MXRASTER:")?android.util.Base64.decode(text.substring(9),android.util.Base64.DEFAULT):text.getBytes(StandardCharsets.US_ASCII);}
  class Bridge {
  @JavascriptInterface public void checkUpdate(){runOnUiThread(()->updater.check(true));}
- @JavascriptInterface public String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "12.0";}}
+ @JavascriptInterface public String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "12.1";}}
  @JavascriptInterface public void exportFile(String name,String data,String type){runOnUiThread(()->{if(exportData!=null)return;exportData=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(type);i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,43);}catch(Exception e){exportData=null;}});}
 
  @JavascriptInterface public void chooseBluetooth(){runOnUiThread(()->choose());}
