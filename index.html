@@ -509,6 +509,7 @@ function showProducts(){
  let list=products.filter(p=>
  (category==='Tất cả'||p.cat===category)&&
  p.name.toLowerCase().includes(search.toLowerCase()));
+ const rank=new Map();for(const o of orders)if(o.status==='Hoàn thành')for(const i of o.items||[]){const k=i.productId||i.name;rank.set(k,(rank.get(k)||0)+Number(i.qty||0));}list.sort((a,b)=>(rank.get(b.id)||rank.get(b.name)||0)-(rank.get(a.id)||rank.get(a.name)||0));
  $('products').innerHTML=list.map(p=>`
  <div class="product" onpointerdown="startHold(event)" onpointermove="moveHold(event)" onpointerleave="cancelHold()" oncontextmenu="event.preventDefault()" style="user-select:none;-webkit-touch-callout:none" onclick="productTap('${p.id}')">
  ${productPhoto(p)}
@@ -552,7 +553,7 @@ function openProduct(id){
  </div>
  ${productPhoto(selected)}
  ${xanhCode?'':`<h2 class="price">${money(selected.price)}</h2>`}
- <div class="drink-options"><label>Mức đường</label>${drinkChoices('mxSugar',['100%','70%','50%','30%','0%'])}<label>Mức đá</label>${drinkChoices('mxIce',['Đá','Ít đá','Không đá','Đá riêng'])}</div>
+ ${String(selected.cat).trim().toLocaleLowerCase('vi')==='kem'?'':`<div class="drink-options"><label>Mức đường</label>${drinkChoices('mxSugar',['100%','70%','50%','30%','0%'])}<label>Mức đá</label>${drinkChoices('mxIce',['Đá','Ít đá','Không đá','Đá riêng'])}</div>`}
  <h3>Chọn topping</h3>
  ${activeTops.map((t,i)=>`
  <div class="top-row"><div><b>${esc(t.name)}</b>${xanhCode?'':`<div class="price">+${money(t.price)}</div>`}</div>
@@ -598,8 +599,8 @@ function addCart(){
  toppingDiscount:currentTopDiscount(),
  qty:quantity,
  toppings:activeTops.map((t,i)=>({...t,qty:selectedTops[i]})).filter(t=>t.qty>0),
- sugar:document.querySelector('input[name=mxSugar]:checked').value,
- ice:document.querySelector('input[name=mxIce]:checked').value,
+ sugar:document.querySelector('input[name=mxSugar]:checked')?.value||'',
+ ice:document.querySelector('input[name=mxIce]:checked')?.value||'',
  note:$('itemNote').value
  });
  save();
@@ -638,6 +639,7 @@ function cartPage(){
  ${promoResult().discount?`<div class="row"><span>Giảm khuyến mãi</span><b class="price">−${money(promoResult().discount)}</b></div>`:""}${promoResult().notes.map(n=>`<p class="price">${esc(n)}</p>`).join('')}<div class="row"><b>Tổng thanh toán</b>
  <span class="total" id="total">${money(total())}</span></div>
  </div>
+ ${returnKpis(returned)}
  <div class="card">
  <h3>Phương thức thanh toán</h3>
  <div class="pay-methods">
@@ -743,7 +745,7 @@ function orderPage(){
  <input aria-label="Chọn ngày đơn hàng" type="date" style="flex:1;min-width:0;margin:0" value="${esc(orderDate)}" max="${vnDay()}" onchange="chooseOrderDay(this.value)">
  <button class="light" onclick="shiftOrderDay(1)" ${orderDate>=vnDay()?'disabled':''} aria-label="Ngày sau">›</button>
  <button class="light" onclick="chooseOrderDay(vnDay())">Hôm nay</button></div>
- <p class="muted order-date-summary">${list.length} đơn hàng${isAdmin()?' • Doanh thu: '+money(list.filter(o=>o.status!=='Đã hủy').reduce((sum,o)=>sum+Number(o.total||0),0)):''}</p>
+ <p class="muted order-date-summary">${list.length} đơn hàng${isAdmin()?' • Doanh thu: '+money(list.filter(o=>o.status==='Hoàn thành').reduce((sum,o)=>sum+Number(o.total||0),0)):''}</p>
  </div>
  ${list.map(o=>`
  <div class="card">
@@ -760,6 +762,7 @@ function orderPage(){
  <p>${o.method==='cash'?'💵 Tiền mặt':'🏦 Chuyển khoản'}</p>
  <p>${esc(o.customer)} ${esc(o.phone)}</p>
  ${o.status==='Đã hủy'?'<p class="muted">Đã hủy</p>':''}
+ ${o.status==='Hoàn thành'?`<button class="danger full" onclick="returnLocal(${orders.indexOf(o)})">Trả bill</button>`:returnInfo(o)}
  <button class="light full" onclick="printOrder('${o.id}')">🖨 In hóa đơn</button>
  </div>`).join('')||'<div class="empty">Chưa có đơn hàng trong ngày đã chọn</div>'}`;
 }
@@ -788,7 +791,8 @@ function statsPage(){
  if(period==='week'){start.setDate(start.getDate()-(start.getDay()+6)%7);end=new Date(start);end.setDate(end.getDate()+7);}
  else if(period==='month'){start.setDate(1);end=new Date(start);end.setMonth(end.getMonth()+1);}
  else {if(period==='custom')end=new Date(statsEnd+'T00:00:00');end.setDate(end.getDate()+1);}
- let list=orders.filter(o=>o.status!=='Đã hủy'&&new Date(o.date)>=start&&new Date(o.date)<end);
+ let list=orders.filter(o=>o.status==='Hoàn thành'&&new Date(o.date)>=start&&new Date(o.date)<end);
+ const returned=returnTotals(orders.filter(o=>new Date(o.date)>=start&&new Date(o.date)<end));
  reportData=salesBreakdown(list);reportData.promo=promotionReport(list);
  let revenue=list.reduce((s,o)=>s+o.total,0);
  let sold=list.reduce((s,o)=>s+o.items.reduce((n,p)=>n+p.qty,0),0);
@@ -803,6 +807,7 @@ function statsPage(){
  </div>${period==='custom'?`<div class="stats-filter"><label>Đến ngày</label><input type="date" min="${esc(statsDate)}" value="${esc(statsEnd)}" onchange="if(this.value>=statsDate){statsEnd=this.value;statsPage()}"></div>`:''}
  <p class="muted">${start.toLocaleDateString('vi-VN')} – ${new Date(end-1).toLocaleDateString('vi-VN')}</p>
  <div class="stats-kpis"><div class="card"><p>Doanh thu</p><div class="stat">${money(revenue)}</div></div><div class="card"><p>Sản phẩm bán</p><div class="stat">${sold}</div></div><div class="card"><p>Số đơn</p><div class="stat">${list.length}</div></div></div>
+ ${returnKpis(returned)}
  <div class="card">
  <h3>Phương thức thanh toán</h3>
  <p>Tiền mặt: <b>${money(list.filter(o=>o.method==='cash').reduce((s,o)=>s+o.total,0))}</b></p>
@@ -1032,7 +1037,7 @@ async function connectPrinter(){if(window.NativePrinter){printerConfig.mode="blu
 function ascii(s){return String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\x20-\x7e\n]/g,'');}
 function receiptRows(o){const gifts=o.promotion?.gifts||[];return [...o.items.map(i=>({name:i.name,qty:i.qty,details:[drinkLabel(i),...(i.toppings||[]).map(t=>'+ '+topLabel(t)),i.note].filter(Boolean)})),...gifts.map(g=>({name:g.name,qty:g.qty,details:['(QUÀ TẶNG)']}))];}
 function receiptColumns(o,width){const n=4,q=4,w=width-n-q-4;const wrap=t=>{let a=String(t??'').normalize('NFC').replace(/\s+/g,' ').trim(),out=[];while(a.length>w){let k=a.lastIndexOf(' ',w);if(k<=0)k=w;out.push(a.slice(0,k));a=a.slice(k).trimStart();}out.push(a);return out;};const row=(st,name,qty)=>String(st).padEnd(n)+' '+name.padEnd(w)+' '+String(qty).padStart(q);return [row('STT','TÊN SẢN PHẨM','SL'),'-'.repeat(width),...receiptRows(o).flatMap((i,k)=>[...wrap(i.name).map((t,j)=>row(j?'':k+1,t,j?'':i.qty)),...i.details.flatMap(t=>wrap(t).map(v=>row('',v,'')))])];}
-function receipt(o){if(o.appTicket&&o.platform==='Xanh Ngon'&&Array.isArray(o.items)){const w=printerConfig.paper==='80'?48:32;return [o.storeName,'ĐƠN APP XANH NGON','MÃ ĐƠN: '+o.code,new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),'-'.repeat(w),...receiptColumns(o,w),'-'.repeat(w),'TỔNG SỐ MÓN: '+o.items.reduce((n,i)=>n+i.qty,0),'CẢM ƠN QUÝ KHÁCH!','',''].map(v=>String(v??'').normalize('NFC')).join('\n');}if(o.appTicket)return [o.storeName||storeName,'ĐƠN '+String(o.platform||'APP').toLocaleUpperCase('vi-VN')+' ĐÃ TỚI','MÃ ĐƠN: '+o.code,new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),'',''].map(v=>String(v??'').normalize('NFC')).join('\n');const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return [o.receiptStoreName??storeName,'HÓA ĐƠN BÁN HÀNG','Số hóa đơn: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),line,...receiptColumns(o,width),...(o.promotion?.notes||[]).filter(n=>!(o.promotion?.gifts?.length && n.startsWith('TANG KEM '))),line,'Tạm tính: '+money(o.subtotal),'Giảm giá: '+money(o.discount),'TỔNG: '+money(o.total),'Thanh toán: '+(o.method==='cash'?'Tiền mặt':'Chuyển khoản'),...(o.method==='cash'?['Tiền khách: '+money(o.cash),'Tiền thừa: '+money(o.change)]:[]),line,'CẢM ƠN QUÝ KHÁCH!',''].map(v=>String(v??'').normalize('NFC')).join('\n');}
+function receipt(o){if(o.returnSlip){const w=printerConfig.paper==='80'?48:32;return [o.receiptStoreName||storeName,'PHIẾU TRẢ HÓA ĐƠN','Số hóa đơn: '+(o.number||o.id),new Date(o.returned.at).toLocaleString('vi-VN'),'-'.repeat(w),...receiptColumns(o,w),'Tiền trả: '+money(o.total),'Lý do: '+o.returned.reason,'Ghi chú: '+o.returned.note,'Người trả: '+o.returned.email,'',''].join('\n');}if(o.appTicket&&o.platform==='Xanh Ngon'&&Array.isArray(o.items)){const w=printerConfig.paper==='80'?48:32;return [o.storeName,'ĐƠN APP XANH NGON','MÃ ĐƠN: '+o.code,new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),'-'.repeat(w),...receiptColumns(o,w),'-'.repeat(w),'TỔNG SỐ MÓN: '+o.items.reduce((n,i)=>n+i.qty,0),'CẢM ƠN QUÝ KHÁCH!','',''].map(v=>String(v??'').normalize('NFC')).join('\n');}if(o.appTicket)return [o.storeName||storeName,'ĐƠN '+String(o.platform||'APP').toLocaleUpperCase('vi-VN')+' ĐÃ TỚI','MÃ ĐƠN: '+o.code,new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),'',''].map(v=>String(v??'').normalize('NFC')).join('\n');const width=printerConfig.paper==='80'?48:32;const line='-'.repeat(width);return [o.receiptStoreName??storeName,'HÓA ĐƠN BÁN HÀNG','Số hóa đơn: '+(o.number || o.id),new Date(o.date).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),line,...receiptColumns(o,width),...(o.promotion?.notes||[]).filter(n=>!(o.promotion?.gifts?.length && n.startsWith('TANG KEM '))),line,'Tạm tính: '+money(o.subtotal),'Giảm giá: '+money(o.discount),'TỔNG: '+money(o.total),'Thanh toán: '+(o.method==='cash'?'Tiền mặt':'Chuyển khoản'),...(o.method==='cash'?['Tiền khách: '+money(o.cash),'Tiền thừa: '+money(o.change)]:[]),line,'CẢM ƠN QUÝ KHÁCH!',''].map(v=>String(v??'').normalize('NFC')).join('\n');}
 function receiptRaster(o){
  const text=receipt(o), lines=text.split('\n'), width=printerConfig.paper==='80'?576:384, cols=printerConfig.paper==='80'?48:32, step=width/cols, lh=o.appTicket?35:29;
  const c=document.createElement('canvas');c.width=width;c.height=lines.length*lh+12;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,c.height);

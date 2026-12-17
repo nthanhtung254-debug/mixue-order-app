@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'vn.mixue.order'
  compileSdk 35
- defaultConfig { applicationId 'vn.mixue.order'; minSdk 23; targetSdk 35; versionCode 114; versionName '11.4' }
+ defaultConfig { applicationId 'vn.mixue.order'; minSdk 23; targetSdk 35; versionCode 115; versionName '11.5' }
  signingConfigs { release { storeFile file('mixue-pos-release.jks'); storePassword System.getenv('KEYSTORE_PASSWORD'); keyAlias System.getenv('KEY_ALIAS'); keyPassword System.getenv('KEY_PASSWORD') } }
  buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
 }

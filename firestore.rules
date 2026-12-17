@@ -8,9 +8,13 @@ service cloud.firestore {
   function manage(s) { return access(s) && (admin() || profile().role == 'manager'); }
   function configValid() { return request.resource.data.keys().hasOnly(['payload']) && request.resource.data.payload is string; }
   function counterValid() { return request.resource.data.keys().hasOnly(['last']) && request.resource.data.last is int; }
-  function orderValid() { return request.resource.data.keys().hasOnly(['payload','status','createdBy']) && request.resource.data.payload is string && request.resource.data.status in ['Mới','Đang làm','Hoàn thành','Đã hủy'] && request.resource.data.createdBy is string; }
+  function orderValid() { return request.resource.data.keys().hasOnly(['payload','status','createdBy']) && request.resource.data.payload is string && request.resource.data.status in ['Mới','Đang làm','Hoàn thành','Đã hủy','Đã trả'] && request.resource.data.createdBy is string; }
   function createOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status in ['Mới','Hoàn thành']; }
-  function updateOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == resource.data.createdBy && (manage(s) || (resource.data.status != 'Đã hủy' && request.resource.data.status in ['Mới','Đang làm','Hoàn thành'])); }
+  function updateOrder(s) { return access(s) && orderValid() && request.resource.data.createdBy == resource.data.createdBy && resource.data.status != 'Đã trả' && (request.resource.data.status == 'Đã trả' ? resource.data.status == 'Hoàn thành' : (manage(s) || (resource.data.status != 'Đã hủy' && request.resource.data.status in ['Mới','Đang làm','Hoàn thành']))); }
+  match /systemSettings/winter {
+   allow get: if enabled();
+   allow create, update: if admin() && request.resource.data.keys().hasOnly(['off']) && request.resource.data.off is bool;
+  }
   match /users/{uid} { allow get: if request.auth != null && (request.auth.uid == uid || admin()); allow list: if admin(); }
   match /stores/{s} {
    match /promotions/{id} { allow read: if access(s); allow create, update: if access(s) && admin() && configValid(); }
