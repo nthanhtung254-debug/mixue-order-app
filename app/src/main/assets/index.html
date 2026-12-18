@@ -328,7 +328,7 @@ body.mx-login.keyboard-open .login-brand img{width:min(42%,180px)!important;}
 body.mx-login.keyboard-open .login-brand span{margin-top:4px!important;}
 body.mx-login.keyboard-open .login-card{padding:10px!important;}
 @media(max-height:420px){body.mx-login.keyboard-open .login-card{scroll-margin:8px;}}
-/* V12.9.1: fixed login geometry, scroll only when necessary. */
+/* V12.9.3: fixed login geometry, scroll only when necessary. */
 body.mx-login #app{background-attachment:scroll!important;overflow-anchor:none;}
 body.mx-login .login-layout,body.mx-login.keyboard-open .login-layout{min-height:var(--login-full-height,100vh)!important;justify-content:flex-start!important;padding:clamp(16px,calc(var(--login-full-height,100vh) * .12),100px) 0 16px!important;gap:18px!important;}
 body.mx-login.keyboard-open .login-brand img{width:min(54%,260px)!important;}
@@ -1135,8 +1135,9 @@ function speakerVolume(){return Math.max(0,Math.min(100,Number(localStorage.getI
 function speakerState(){try{return window.NativePrinter?.speakerStatus()||'Chưa hỗ trợ trên trình duyệt';}catch(e){return 'Chưa xác định loa';}}
 function speakerSettings(){if(window.NativePrinter?.speakerSettings)NativePrinter.speakerSettings();else alert('Mở cài đặt Bluetooth trên thiết bị.');}
 window.refreshSpeaker=function(){const el=document.getElementById('speakerStatus');if(el)el.textContent=speakerState();};
-function callPanel(){return `<div class="card"><h3>🔊 Gọi số nhận món</h3><input id="callNumber" inputmode="numeric" maxlength="6" placeholder="Nhập số hóa đơn"><button class="btn full" onclick="playCall(document.getElementById('callNumber').value)">🔊 GỌI KHÁCH NHẬN MÓN</button><p id="callStatus" class="muted" aria-live="polite"></p></div>`;}
-function playCall(n){n=String(n).trim();if(!/^\d{1,6}$/.test(n)){alert('Nhập số hóa đơn hợp lệ');return;}if(!window.NativePrinter?.callNumber){alert('Chức năng gọi số cần ứng dụng Android V12.9.1');return;}NativePrinter.callNumber(n,speakerVolume());}
+function callPanel(){return `<div class="card"><h3>🔊 Gọi số nhận món</h3><input id="callNumber" inputmode="numeric" maxlength="6" placeholder="Nhập số hóa đơn"><div style="display:flex;gap:8px;align-items:stretch"><button class="btn" style="flex:2;min-width:0" onclick="playCall(document.getElementById('callNumber').value)">🔊 GỌI KHÁCH NHẬN MÓN</button><button class="btn" style="flex:1;min-width:0;background:#fce8e8;color:#c8102e" onclick="cancelCall()">■ HỦY GỌI</button></div><p id="callStatus" class="muted" aria-live="polite"></p></div>`;}
+function playCall(n){n=String(n).trim();if(!/^\d{1,6}$/.test(n)){alert('Nhập số hóa đơn hợp lệ');return;}if(!window.NativePrinter?.callNumber){alert('Chức năng gọi số cần ứng dụng Android V12.9.3');return;}NativePrinter.callNumber(n,speakerVolume());}
+function cancelCall(){if(window.NativePrinter?.cancelCall)NativePrinter.cancelCall();else alert("Cần cập nhật ứng dụng Android V12.9.3");}
 window.callFeedback=function(msg){const el=document.getElementById('callStatus');if(el)el.textContent=msg;else if(msg) { const st=document.getElementById('speakerStatus');if(st)st.textContent=speakerState()+' · '+msg; }};
 window.addEventListener('focus',window.refreshSpeaker);
 

@@ -17,7 +17,7 @@ public class MainActivity extends Activity {
  android.media.MediaPlayer callPlayer;
  android.speech.tts.TextToSpeech callTts;
  final Handler callHandler=new Handler(Looper.getMainLooper());
- boolean calling=false, voiceReady=false; int callVolume, callCount, callToken; String callText;
+ boolean calling=false, voiceReady=false; int callVolume, callCount, callToken; String[] callParts; int callPart;
  void callFeedback(String msg){if(web!=null)web.evaluateJavascript("window.callFeedback && window.callFeedback("+JSONObject.quote(msg)+")",null);}
  void stopCall(){calling=false;callToken++;callHandler.removeCallbacksAndMessages(null);if(callPlayer!=null){callPlayer.release();callPlayer=null;}if(callTts!=null)callTts.stop();}
  int voiceScore(android.speech.tts.Voice v){return v.getQuality()*10+(v.isNetworkConnectionRequired()?0:1);}
@@ -31,25 +31,28 @@ public class MainActivity extends Activity {
  java.util.Set<android.speech.tts.Voice> voices=callTts.getVoices();
  if(voices!=null)for(android.speech.tts.Voice v:voices){if(!"vi".equals(v.getLocale().getLanguage())||(v.getFeatures()!=null&&v.getFeatures().contains("notInstalled")))continue;if(best==null||voiceScore(v)>voiceScore(best))best=v;}
  if(best==null||callTts.setVoice(best)!=android.speech.tts.TextToSpeech.SUCCESS)return;
- callTts.setSpeechRate(0.88f);callTts.setPitch(1.0f);
+ callTts.setSpeechRate(0.792f);callTts.setPitch(1.0f);
  callTts.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
- callTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){public void onStart(String id){} public void onDone(String id){callHandler.post(()->{if(!calling||!id.equals("mixue-"+callToken+"-"+callCount))return;if(callCount>=3){stopCall();callFeedback("");}else callHandler.postDelayed(()->speakCall(),2000);});}public void onError(String id){callHandler.post(()->{if(calling&&id.equals("mixue-"+callToken+"-"+callCount)){stopCall();callFeedback("Không phát được giọng tiếng Việt");}});}});
+ callTts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener(){public void onStart(String id){} public void onDone(String id){callHandler.post(()->{if(!calling||!id.equals(callId()))return;if(callPart+1<callParts.length){callPart++;callHandler.postDelayed(()->speakPart(),400);}else if(callCount>=3){stopCall();callFeedback("");}else callHandler.postDelayed(()->speakCall(),2000);});}public void onError(String id){callHandler.post(()->{if(calling&&id.equals(callId())){stopCall();callFeedback("Không phát được giọng tiếng Việt");}});}});
  voiceReady=true;
  }),"com.google.android.tts");}
  void startCall(String n,int volume){if(!n.matches("[0-9]{1,6}"))return;if(calling){callFeedback("Đang gọi món, vui lòng chờ");return;}if(!voiceReady){callFeedback("Chưa có giọng tiếng Việt");new AlertDialog.Builder(this).setMessage("Cài hoặc cập nhật Speech Recognition & Synthesis from Google, tải giọng tiếng Việt chất lượng cao rồi mở lại ứng dụng. Giọng chất lượng cao có thể cần Internet.").setPositiveButton("Cài đặt",(d,w)->{try{startActivity(new Intent("com.android.settings.TTS_SETTINGS"));}catch(Exception e){startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));}}).setNegativeButton("Đóng",null).show();return;}
- String[] digits={"không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"};StringBuilder words=new StringBuilder();for(char c:n.toCharArray()){if(words.length()>0)words.append(' ');words.append(digits[c-'0']);}
- callText="Kính mời quý khách có số hóa đơn "+words+", vui lòng đến quầy để nhận món. Mixue xin cảm ơn!";calling=true;callToken++;callCount=0;callVolume=Math.max(0,Math.min(100,volume));callFeedback("Đang gọi khách (3 lần)…");
- try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("call_audio/bell.wav")){callPlayer=new android.media.MediaPlayer();callPlayer.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build());callPlayer.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());callPlayer.setVolume(callVolume/100f,callVolume/100f);callPlayer.setOnCompletionListener(mp->{mp.release();callPlayer=null;speakCall();});callPlayer.prepare();callPlayer.start();}catch(Exception e){if(callPlayer!=null){callPlayer.release();callPlayer=null;}speakCall();}}
- void speakCall(){if(!calling)return;callCount++;Bundle params=new Bundle();params.putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME,callVolume/100f);if(callTts.speak(callText,android.speech.tts.TextToSpeech.QUEUE_FLUSH,params,"mixue-"+callToken+"-"+callCount)==android.speech.tts.TextToSpeech.ERROR){stopCall();callFeedback("Không phát được giọng tiếng Việt");}}
+ String[] digits={"không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"};
+ callParts=new String[n.length()+2];callParts[0]="Kính mời quý khách có số hóa đơn";for(int i=0;i<n.length();i++)callParts[i+1]=digits[n.charAt(i)-'0'];callParts[callParts.length-1]="vui lòng đến quầy để nhận món. Mi Xue xin cảm ơn!";calling=true;callToken++;callCount=0;callVolume=Math.max(0,Math.min(100,volume));callFeedback("Đang gọi khách (3 lần)…");
+ try(android.content.res.AssetFileDescriptor fd=getAssets().openFd("call_audio/bell.wav")){callPlayer=new android.media.MediaPlayer();callPlayer.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).build());callPlayer.setDataSource(fd.getFileDescriptor(),fd.getStartOffset(),fd.getLength());callPlayer.setVolume(callVolume/100f,callVolume/100f);callPlayer.setOnCompletionListener(mp->{if(!calling||callPlayer!=mp)return;mp.release();callPlayer=null;speakCall();});callPlayer.prepare();callPlayer.start();}catch(Exception e){if(callPlayer!=null){callPlayer.release();callPlayer=null;}speakCall();}}
+ String callId(){return "mixue-"+callToken+"-"+callCount+"-"+callPart;}
+ void speakCall(){if(!calling)return;callCount++;callPart=0;speakPart();}
+ void speakPart(){if(!calling)return;callTts.setSpeechRate(callPart>0&&callPart<callParts.length-1?0.66f:0.792f);Bundle params=new Bundle();params.putFloat(android.speech.tts.TextToSpeech.Engine.KEY_PARAM_VOLUME,callVolume/100f);if(callTts.speak(callParts[callPart],android.speech.tts.TextToSpeech.QUEUE_FLUSH,params,callId())==android.speech.tts.TextToSpeech.ERROR){stopCall();callFeedback("Không phát được giọng tiếng Việt");}}
  @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.refreshSpeaker && window.refreshSpeaker()",null);}
  String speakerState(){try{android.media.AudioManager am=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);for(android.media.AudioDeviceInfo dev:am.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)){int t=dev.getType();if(t==android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP||t==android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER||t==android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)return "Có thiết bị âm thanh Bluetooth: "+dev.getProductName();}return "Chưa kết nối loa Bluetooth";}catch(Exception e){return "Chưa xác định loa Bluetooth";}}
  class Bridge {
  @JavascriptInterface public String speakerStatus(){return speakerState();}
  @JavascriptInterface public void speakerSettings(){runOnUiThread(()->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));}
+ @JavascriptInterface public void cancelCall(){runOnUiThread(()->{stopCall();callFeedback("Đã hủy gọi món");});}
  @JavascriptInterface public void callNumber(String n,int volume){runOnUiThread(()->startCall(n,volume));}
 
  @JavascriptInterface public void checkUpdate(){runOnUiThread(()->updater.check(true));}
- @JavascriptInterface public String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "12.7";}}
+ @JavascriptInterface public String appVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "12.9.3";}}
  @JavascriptInterface public void exportFile(String name,String data,String type){runOnUiThread(()->{if(exportData!=null)return;exportData=data;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(type);i.putExtra(Intent.EXTRA_TITLE,name);try{startActivityForResult(i,43);}catch(Exception e){exportData=null;}});}
 
  @JavascriptInterface public void chooseBluetooth(){runOnUiThread(()->choose());}
