@@ -328,7 +328,7 @@ body.mx-login.keyboard-open .login-brand img{width:min(42%,180px)!important;}
 body.mx-login.keyboard-open .login-brand span{margin-top:4px!important;}
 body.mx-login.keyboard-open .login-card{padding:10px!important;}
 @media(max-height:420px){body.mx-login.keyboard-open .login-card{scroll-margin:8px;}}
-/* V12.5: fixed login geometry, scroll only when necessary. */
+/* V12.9.1: fixed login geometry, scroll only when necessary. */
 body.mx-login #app{background-attachment:scroll!important;overflow-anchor:none;}
 body.mx-login .login-layout,body.mx-login.keyboard-open .login-layout{min-height:var(--login-full-height,100vh)!important;justify-content:flex-start!important;padding:clamp(16px,calc(var(--login-full-height,100vh) * .12),100px) 0 16px!important;gap:18px!important;}
 body.mx-login.keyboard-open .login-brand img{width:min(54%,260px)!important;}
@@ -1061,6 +1061,7 @@ function receiptRaster(o){
  const lines=receipt(o).split('\n'), width=printerConfig.paper==='80'?576:384, cols=printerConfig.paper==='80'?48:32, step=width/cols;
  const c=document.createElement('canvas'), ctx=c.getContext('2d');c.width=width;
  const rows=[];let y=4, inItems=false, itemFirst=false;
+ const nameLengths=receiptRows(o).map(item=>{let a=String(item.name??'').normalize('NFC').replace(/\s+/g,' ').trim(),count=1;const w=cols-11;while(a.length>w){let k=a.lastIndexOf(' ',w);if(k<=0)k=w;a=a.slice(k).trimStart();count++;}return count;});let itemIndex=-1, nameRemaining=0;
  const n=4,q=5,w=cols-n-q-2;
  for(let i=0;i<lines.length;i++){
   const line=lines[i];if(i<4){rows.push({line,y,kind:'header',i});y+=i===2?29:23;continue;}
@@ -1068,14 +1069,22 @@ function receiptRaster(o){
   if(line.includes('TÊN SẢN PHẨM')&&line.includes('STT')){inItems=true;rows.push({line,y,kind:'columns',bold:true});y+=23;continue;}
   if(/^(Tạm tính|Giảm giá|TỔNG|Thanh toán|Tiền khách|Tiền thừa|Tiền trả|Lý do|Ghi chú|TỔNG SỐ MÓN):/.test(line))inItems=false;
   if(!line.trim()){y+=5;continue;}
-  if(inItems&&line.length===cols){rows.push({line,y,kind:'columns',bold:itemFirst});itemFirst=false;y+=22;continue;}
+  if(inItems&&line.length===cols){if(itemFirst){itemIndex++;nameRemaining=nameLengths[itemIndex]||0;}rows.push({line,y,kind:'columns',bold:nameRemaining>0,first:itemFirst});nameRemaining--;itemFirst=false;y+=22;continue;}
   rows.push({line,y,kind:'text'});y+=22;
+ }
+ // Center STT and quantity vertically across the full product block.
+ for(let a=0;a<rows.length;){
+  if(rows[a].kind!=='columns'||rows[a].line.includes('TÊN SẢN PHẨM')){a++;continue;}
+  let b=a+1;while(b<rows.length&&rows[b].kind==='columns'&&!rows[b].first)b++;
+  const centerY=(rows[a].y+rows[b-1].y)/2;
+  for(let j=a;j<b;j++)rows[j].sideY=centerY;
+  a=b;
  }
  c.height=y+4;ctx.fillStyle='#fff';ctx.fillRect(0,0,width,c.height);ctx.fillStyle='#000';ctx.textBaseline='top';
  for(const r of rows){const {line,y,kind,i}=r;
   if(kind==='dash'){for(let x=2;x<width-2;x+=12)ctx.fillRect(x,y+3,Math.min(8,width-2-x),1);continue;}
   if(kind==='header'){ctx.textAlign='center';ctx.font=(i===2?'bold 26px':i<2?'bold 21px':'18px')+' sans-serif';ctx.fillText(line,width/2,y,width-8);continue;}
-  if(kind==='columns'){ctx.textAlign='center';ctx.font=(r.bold?'bold ':'')+'19px sans-serif';ctx.fillText(line.slice(0,n).trim(),n*step/2,y,n*step-3);ctx.fillText(line.slice(n+1,n+1+w).trim(),(n+1+w/2)*step,y,w*step-3);ctx.fillText(line.slice(-q).trim(),width-q*step/2-3,y,q*step-6);continue;}
+  if(kind==='columns'){ctx.textAlign='center';ctx.font=(r.bold?'bold ':'')+'19px sans-serif';ctx.fillText(line.slice(0,n).trim(),n*step/2,r.sideY??y,n*step-3);ctx.fillText(line.slice(n+1,n+1+w).trim(),(n+1+w/2)*step,y,w*step-3);ctx.fillText(line.slice(-q).trim(),width-q*step/2-3,r.sideY??y,q*step-6);continue;}
   ctx.font=(line.startsWith('TỔNG:')?'bold 21px':'19px')+' sans-serif';const m=line.match(/^(Tạm tính|Giảm giá|TỔNG|Thanh toán|Tiền khách|Tiền thừa|Tiền trả): (.*)$/);if(m){ctx.textAlign='left';ctx.fillText(m[1]+':',3,y,width/2);ctx.textAlign='right';ctx.fillText(m[2],width-5,y,width/2);}
   else {ctx.textAlign=line==='CẢM ƠN QUÝ KHÁCH!'?'center':'left';ctx.fillText(line,ctx.textAlign==='center'?width/2:3,y,width-6);}
  }
@@ -1127,7 +1136,7 @@ function speakerState(){try{return window.NativePrinter?.speakerStatus()||'Chưa
 function speakerSettings(){if(window.NativePrinter?.speakerSettings)NativePrinter.speakerSettings();else alert('Mở cài đặt Bluetooth trên thiết bị.');}
 window.refreshSpeaker=function(){const el=document.getElementById('speakerStatus');if(el)el.textContent=speakerState();};
 function callPanel(){return `<div class="card"><h3>🔊 Gọi số nhận món</h3><input id="callNumber" inputmode="numeric" maxlength="6" placeholder="Nhập số hóa đơn"><button class="btn full" onclick="playCall(document.getElementById('callNumber').value)">🔊 GỌI KHÁCH NHẬN MÓN</button><p id="callStatus" class="muted" aria-live="polite"></p></div>`;}
-function playCall(n){n=String(n).trim();if(!/^\d{1,6}$/.test(n)){alert('Nhập số hóa đơn hợp lệ');return;}if(!window.NativePrinter?.callNumber){alert('Chức năng gọi số cần ứng dụng Android V12.6');return;}NativePrinter.callNumber(n,speakerVolume());}
+function playCall(n){n=String(n).trim();if(!/^\d{1,6}$/.test(n)){alert('Nhập số hóa đơn hợp lệ');return;}if(!window.NativePrinter?.callNumber){alert('Chức năng gọi số cần ứng dụng Android V12.9.1');return;}NativePrinter.callNumber(n,speakerVolume());}
 window.callFeedback=function(msg){const el=document.getElementById('callStatus');if(el)el.textContent=msg;else if(msg) { const st=document.getElementById('speakerStatus');if(st)st.textContent=speakerState()+' · '+msg; }};
 window.addEventListener('focus',window.refreshSpeaker);
 
