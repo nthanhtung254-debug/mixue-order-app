@@ -803,6 +803,13 @@ function quantityReportHtml(title, rows){
  const max=Math.max(1,...rows.map(x=>x.qty));
  return `<div class="card winter-report"><h3>${esc(title)}</h3><div class="row"><b>Tổng số lượng</b><b class="price">${total}</b></div>${rows.map(x=>`<div style="margin-top:12px"><div class="row"><span>${esc(x.name)}</span><b>${x.qty}</b></div><div style="height:5px;background:#f4e4e7;border-radius:8px;overflow:hidden"><div style="height:100%;background:#d31130;width:${Math.max(0,x.qty/max*100)}%"></div></div></div>`).join('')||'<p class="muted">Chưa có dữ liệu</p>'}</div>`;
 }
+function salesChart(rows,start,end){
+ const hourly=end-start<=86400000, bins=new Map(), fmt=d=>d.toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}), hour=d=>Number(d.toLocaleString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',hourCycle:'h23'}));
+ if(hourly){for(let i=0;i<24;i++)bins.set(i,{label:String(i).padStart(2,'0')+'h',rev:0,qty:0,top:0});}else{for(let d=new Date(start);d<end;d.setDate(d.getDate()+1))bins.set(fmt(d),{label:fmt(d),rev:0,qty:0,top:0});}
+ for(const o of rows){if(o.status!=='Hoàn thành')continue;const d=new Date(o.date),b=bins.get(hourly?hour(d):fmt(d));if(!b)continue;b.rev+=Number(o.total)||0;for(const i of o.items||[]){const q=Number(i.qty)||0;b.qty+=q;for(const t of i.toppings||[])b.top+=q*(Number(t.qty??1)||0);}}
+ const a=[...bins.values()], rm=Math.max(1,...a.map(b=>b.rev)), qm=Math.max(1,...a.flatMap(b=>[b.qty,b.top])), colors=['#bd303e','#468bc1','#e2a33c'];
+ return `<div class="card winter-report mx-sales-chart" style="min-width:0;overflow:hidden;overflow-wrap:anywhere"><h3>Biểu đồ thống kê bán hàng</h3><p class="muted">Doanh thu và số lượng dùng hai thang đo riêng</p><div style="overflow-x:auto"><div style="display:flex;align-items:end;min-width:${Math.max(300,a.length*25)}px;height:160px;gap:2px">${a.map((b,i)=>`<button type="button" aria-label="${esc(b.label)}" style="flex:1;min-width:22px;padding:0;background:transparent;color:inherit;border:0;display:flex;flex-direction:column;align-items:center;gap:4px" onclick="this.closest('.mx-sales-chart').querySelector('.mx-chart-detail').textContent=this.dataset.detail" data-detail="${esc(b.label+' · Doanh thu: '+money(b.rev)+' · Sản phẩm: '+b.qty+' · Topping: '+b.top)}"><span style="height:130px;display:flex;align-items:end;gap:1px;width:100%">${[b.rev/rm,b.qty/qm,b.top/qm].map((v,j)=>`<span style="flex:1;height:${v*100}%;background:${colors[j]};border-radius:3px 3px 0 0"></span>`).join('')}</span><small style="font-size:10px;white-space:nowrap">${esc(hourly?b.label:b.label.split('/').slice(0,2).join('/'))}</small></button>`).join('')}</div></div><p class="mx-chart-detail" style="white-space:normal;line-height:1.5">Chọn cột để xem chi tiết</p><div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px"><span style="color:${colors[0]}">● Doanh thu</span><span style="color:${colors[1]}">● Sản phẩm</span><span style="color:#a36a15">● Topping</span></div></div>`;
+}
 function statsPage(){
  if(!isAdmin()){go("sale");return;}
  let start=new Date(statsDate+'T00:00:00'), end=new Date(start);
@@ -832,6 +839,7 @@ function statsPage(){
  <p>Chuyển khoản: <b>${money(list.filter(o=>o.method==='bank').reduce((s,o)=>s+o.total,0))}</b></p>
  </div>
  ${promotionHtml(reportData.promo)}
+ ${salesChart(list,start,end)}
  ${quantityReportHtml("Số lượng sản phẩm bán ra",reportData.products)}
  ${quantityReportHtml("Số lượng topping bán ra",reportData.tops)}
  `;
