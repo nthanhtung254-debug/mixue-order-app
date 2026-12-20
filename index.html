@@ -1073,13 +1073,13 @@ function receiptRaster(o){
  const nameLengths=receiptRows(o).map(item=>{let a=String(item.name??'').normalize('NFC').replace(/\s+/g,' ').trim(),count=1;const w=cols-11;while(a.length>w){let k=a.lastIndexOf(' ',w);if(k<=0)k=w;a=a.slice(k).trimStart();count++;}return count;});let itemIndex=-1, nameRemaining=0;
  const n=4,q=5,w=cols-n-q-2;
  for(let i=0;i<lines.length;i++){
-  const line=lines[i];if(i<4){rows.push({line,y,kind:'header',i});y+=i===2?37:i===1&&o.appTicket?30:26;continue;}
-  if(/^-{5,}$/.test(line)){rows.push({y,kind:'dash'});y+=5;itemFirst=true;continue;}
-  if(line.includes('TÊN SẢN PHẨM')&&line.includes('STT')){inItems=true;rows.push({line,y,kind:'columns',bold:true});y+=26;continue;}
+  const line=lines[i];if(i<4){rows.push({line,y,kind:'header',i});y+=i===2?43:i===1&&o.appTicket?35:31;continue;}
+  if(/^-{5,}$/.test(line)){rows.push({y,kind:'dash'});y+=9;itemFirst=true;continue;}
+  if(line.includes('TÊN SẢN PHẨM')&&line.includes('STT')){inItems=true;rows.push({line,y,kind:'columns',bold:true});y+=30;continue;}
   if(/^(Tạm tính|Giảm giá|TỔNG|Thanh toán|Tiền khách|Tiền thừa|Tiền trả|Lý do|Ghi chú|TỔNG SỐ MÓN):/.test(line))inItems=false;
   if(!line.trim()){y+=0;continue;}
-  if(inItems&&line.length===cols){if(itemFirst){itemIndex++;nameRemaining=nameLengths[itemIndex]||0;}rows.push({line,y,kind:'columns',bold:nameRemaining>0,first:itemFirst});nameRemaining--;itemFirst=false;y+=26;continue;}
-  rows.push({line,y,kind:'text'});y+=26;
+  if(inItems&&line.length===cols){if(itemFirst){itemIndex++;nameRemaining=nameLengths[itemIndex]||0;}rows.push({line,y,kind:'columns',bold:nameRemaining>0,first:itemFirst});nameRemaining--;itemFirst=false;y+=30;continue;}
+  rows.push({line,y,kind:'text'});y+=30;
  }
  // Center STT and quantity vertically across the full product block.
  for(let a=0;a<rows.length;){
@@ -1089,7 +1089,7 @@ function receiptRaster(o){
   for(let j=a;j<b;j++)rows[j].sideY=centerY;
   a=b;
  }
- c.height=y+2;ctx.fillStyle='#fff';ctx.fillRect(0,0,width,c.height);ctx.fillStyle='#000';ctx.textBaseline='top';
+ c.height=y+2+(o.__systemPrint?120:0);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,c.height);ctx.fillStyle='#000';ctx.textBaseline='top';
  for(const r of rows){const {line,y,kind,i}=r;
   if(kind==='dash'){for(let x=2;x<width-2;x+=12)ctx.fillRect(x,y+3,Math.min(8,width-2-x),1);continue;}
   if(kind==='header'){ctx.textAlign='center';ctx.font=(i===2?'bold 35px':i===1&&o.appTicket?'bold 27px':i<2?'bold 25px':'22px')+' sans-serif';ctx.fillText(line,width/2,y,width-8);continue;}
@@ -1101,8 +1101,8 @@ function receiptRaster(o){
 }
 function receiptBytes(o){const c=receiptRaster(o),w=c.width,h=c.height,p=c.getContext('2d').getImageData(0,0,w,h).data, stride=w/8, out=new Uint8Array(8+stride*h);out.set([29,118,48,0,stride&255,stride>>8,h&255,h>>8]);const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=p[(y*w+x)*4];if(v<128||(v<250&&(255-v)/255>(bayer[(y%4)*4+x%4]+.5)/16))out[8+y*stride+(x>>3)]|=128>>(x&7);}return out;}
 function receiptWire(o){const b=receiptBytes(o);if(!b)return receipt(o);let raw='';for(let i=0;i<b.length;i+=8192)raw+=String.fromCharCode(...b.subarray(i,i+8192));return 'MXRASTER:'+btoa(raw);}
-async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receiptWire(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=receiptBytes(o)||new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,2],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
-function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';const img=document.createElement('img');img.style.width='100%';img.style.display='block';img.onload=()=>{if(window.NativePrinter)NativePrinter.systemPrint();else window.print();};area.replaceChildren(img);img.src=receiptRaster(o).toDataURL('image/png');}
+async function bluetoothPrint(o){if(window.NativePrinter)return new Promise((resolve,reject)=>{const id=String(++nativeSeq);const timer=setTimeout(()=>{delete nativePending[id];reject(Error("Hết thời gian chờ"));},20000);nativePending[id]={resolve,reject,timer};NativePrinter.printBluetooth(id,receiptWire(o));});if(!connected())throw Error('Máy in chưa kết nối');const c=channel;const data=receiptBytes(o)||new TextEncoder().encode(receipt(o));const bytes=new Uint8Array(data.length+5);bytes.set([27,64]);bytes.set(data,2);bytes.set([27,100,4],data.length+2);for(let i=0;i<bytes.length;i+=20){const chunk=bytes.slice(i,i+20);if(c.properties.write&&c.writeValueWithResponse)await c.writeValueWithResponse(chunk);else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await c.writeValueWithoutResponse(chunk);else await c.writeValue(chunk);await new Promise(r=>setTimeout(r,35));}}
+function systemPrint(o){let area=$('mxPrintArea');if(!area){area=document.createElement('div');area.id='mxPrintArea';document.body.appendChild(area);}area.style.width=printerConfig.paper==='80'?'72mm':'48mm';const img=document.createElement('img');img.style.width='100%';img.style.display='block';img.onload=()=>{if(window.NativePrinter)NativePrinter.systemPrint();else window.print();};area.replaceChildren(img);img.src=receiptRaster({...o,__systemPrint:true}).toDataURL('image/png');}
 async function sendReceipt(o){if(printing){alert('Máy in đang xử lý.');return;}printing=true;try{if(printerConfig.mode==='bluetooth'){try{await bluetoothPrint(o);}catch(e){if(confirm('Không xác nhận được bill Bluetooth: '+e.message+'. Kiểm tra bill đã in để tránh trùng. Mở hộp thoại in dự phòng?'))systemPrint(o);}}else if(printerConfig.mode==='wifi'){try{await nativeSend(receiptWire(o),false);}catch(e){alert('Loi in WiFi: '+e.message+'. Kiem tra bill truoc khi in lai.');}}else systemPrint(o);}finally{printing=false;}}
 const nativePending={};let nativeSeq=0;
 window.nativeResult=(id,error)=>{const p=nativePending[id];if(!p)return;delete nativePending[id];clearTimeout(p.timer);error?p.reject(Error(error)):p.resolve();};
