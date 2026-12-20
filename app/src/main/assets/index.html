@@ -1089,7 +1089,7 @@ function receiptRaster(o){
   for(let j=a;j<b;j++)rows[j].sideY=centerY;
   a=b;
  }
- c.height=y+2+360;ctx.fillStyle='#fff';ctx.fillRect(0,0,width,c.height);ctx.fillStyle='#000';ctx.textBaseline='top';
+ c.height=y+2+120;ctx.fillStyle='#fff';ctx.fillRect(0,0,width,c.height);ctx.fillStyle='#000';ctx.textBaseline='top';
  for(const r of rows){const {line,y,kind,i}=r;
   if(kind==='dash'){for(let x=2;x<width-2;x+=12)ctx.fillRect(x,y+3,Math.min(8,width-2-x),1);continue;}
   if(kind==='header'){ctx.textAlign='center';ctx.font=(i===2?'bold 35px':i===1&&o.appTicket?'bold 27px':i<2?'bold 25px':'22px')+' sans-serif';ctx.fillText(line,width/2,y,width-8);continue;}
